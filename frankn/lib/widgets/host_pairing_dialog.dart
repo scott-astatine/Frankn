@@ -130,17 +130,9 @@ class _HostPairingDialogState extends State<HostPairingDialog> {
             fontSize: 13,
             color: AppColors.textPrimary,
           ),
-          decoration: InputDecoration(
+          decoration: cyberDialogInputDecoration(
             hintText: hint,
-            hintStyle: const TextStyle(color: Colors.white24),
-            enabledBorder: UnderlineInputBorder(
-              borderSide: BorderSide(
-                color: AppColors.accentPrimary.withValues(alpha: 0.3),
-              ),
-            ),
-            focusedBorder: const UnderlineInputBorder(
-              borderSide: BorderSide(color: AppColors.accentPrimary),
-            ),
+            labelText: label,
           ),
         ),
       ],

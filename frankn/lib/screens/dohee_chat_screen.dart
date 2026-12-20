@@ -171,61 +171,66 @@ class _ChatScreenState extends State<ChatScreen> {
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
         child: Container(
-          height: kToolbarHeight + 45,
-          padding: const EdgeInsets.fromLTRB(16, 35, 16, 0),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
             color: Colors.black.withValues(alpha: 0.4),
             border: Border(
               bottom: BorderSide(color: Colors.white.withValues(alpha: 0.05)),
             ),
           ),
-          child: Row(
-            children: [
-              IconButton(
-                icon: const Icon(
-                  Icons.arrow_back_rounded,
-                  color: NeoColors.fuchsia,
-                  size: 22,
-                ),
-                onPressed: () => Navigator.pop(context),
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  "NEURAL CHAT // DOHEE",
-                  style: GoogleFonts.inter(
-                    color: NeoColors.fuchsia,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.5,
-                    shadows: [
-                      Shadow(
-                        color: NeoColors.fuchsia.withValues(alpha: 0.5),
-                        blurRadius: 15,
-                      ),
-                    ],
+          child: SafeArea(
+            bottom: false,
+            child: SizedBox(
+              height: kToolbarHeight + 8,
+              child: Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(
+                      Icons.arrow_back_rounded,
+                      color: NeoColors.fuchsia,
+                      size: 22,
+                    ),
+                    onPressed: () => Navigator.pop(context),
                   ),
-                ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      "NEURAL CHAT // DOHEE",
+                      style: GoogleFonts.inter(
+                        color: NeoColors.fuchsia,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.5,
+                        shadows: [
+                          Shadow(
+                            color: NeoColors.fuchsia.withValues(alpha: 0.5),
+                            blurRadius: 15,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  _buildConnectionStatus(),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    icon: const Icon(
+                      Icons.history_rounded,
+                      color: NeoColors.zinc,
+                      size: 20,
+                    ),
+                    onPressed: _showHistory,
+                  ),
+                  IconButton(
+                    icon: const Icon(
+                      Icons.tune_rounded,
+                      color: NeoColors.zinc,
+                      size: 20,
+                    ),
+                    onPressed: _showSettings,
+                  ),
+                ],
               ),
-              _buildConnectionStatus(),
-              const SizedBox(width: 8),
-              IconButton(
-                icon: const Icon(
-                  Icons.history_rounded,
-                  color: NeoColors.zinc,
-                  size: 20,
-                ),
-                onPressed: _showHistory,
-              ),
-              IconButton(
-                icon: const Icon(
-                  Icons.tune_rounded,
-                  color: NeoColors.zinc,
-                  size: 20,
-                ),
-                onPressed: _showSettings,
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -502,56 +507,48 @@ class _ChatScreenState extends State<ChatScreen> {
       context: context,
       barrierDismissible: false,
       builder: (BuildContext context) {
-        return AlertDialog(
-          backgroundColor: NeoColors.darkZinc,
-          shape: Border.all(color: NeoColors.cyan, width: 2),
-          title: Text(
-            "🛡️ Direct Action Approval Required",
-            style: GoogleFonts.jetBrainsMono(
-              color: NeoColors.cyan,
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          content: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  "The agent is requesting to execute the following workstation operation:",
-                  style: GoogleFonts.inter(color: Colors.white70, fontSize: 13),
+        return CyberAlertDialog(
+          title: "DIRECT ACTION APPROVAL REQUIRED",
+          icon: Icons.shield_outlined,
+          borderColor: NeoColors.cyan,
+          titleColor: NeoColors.cyan,
+          content: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                "The agent is requesting to execute the following workstation operation:",
+                style: GoogleFonts.inter(color: Colors.white70, fontSize: 13),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                "TOOL: ${request.tool.toUpperCase()}",
+                style: GoogleFonts.jetBrainsMono(
+                  color: NeoColors.fuchsia,
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  "TOOL: ${request.tool.toUpperCase()}",
+              ),
+              const SizedBox(height: 8),
+              Container(
+                width: double.maxFinite,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.black38,
+                  borderRadius: BorderRadius.circular(4),
+                  border: Border.all(
+                    color: NeoColors.zinc.withValues(alpha: 0.3),
+                  ),
+                ),
+                child: Text(
+                  request.args,
                   style: GoogleFonts.jetBrainsMono(
-                    color: NeoColors.fuchsia,
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
+                    color: NeoColors.cyan.withValues(alpha: 0.8),
+                    fontSize: 12,
                   ),
                 ),
-                const SizedBox(height: 8),
-                Container(
-                  width: double.maxFinite,
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Colors.black38,
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(
-                      color: NeoColors.zinc.withValues(alpha: 0.3),
-                    ),
-                  ),
-                  child: Text(
-                    request.args,
-                    style: GoogleFonts.jetBrainsMono(
-                      color: NeoColors.cyan.withValues(alpha: 0.8),
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
           actions: [
             TextButton(
@@ -673,6 +670,7 @@ class _ChatScreenState extends State<ChatScreen> {
     String tempPrompt = _systemPrompt;
     String tempProvider = _currentProvider;
     String tempModel = _currentModel;
+    final promptController = TextEditingController(text: tempPrompt);
 
     showDialog(
       context: context,
@@ -692,11 +690,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     initialValue: tempProvider,
                     dropdownColor: const Color(0xFF1A1A1A),
                     style: GoogleFonts.inter(color: Colors.white, fontSize: 13),
-                    decoration: const InputDecoration(
-                      enabledBorder: UnderlineInputBorder(
-                        borderSide: BorderSide(color: Colors.white10),
-                      ),
-                    ),
+                    decoration: cyberDialogInputDecoration(),
                     items: ["Ollama", "Local (llama.cpp) (Deprecated)"]
                         .map((p) => DropdownMenuItem(value: p, child: Text(p)))
                         .toList(),
@@ -738,25 +732,14 @@ class _ChatScreenState extends State<ChatScreen> {
                   _buildSettingLabel("SYSTEM_DIRECTIVE"),
                   const SizedBox(height: 8),
                   TextField(
-                    controller: TextEditingController(text: tempPrompt),
+                    controller: promptController,
                     onChanged: (val) => tempPrompt = val,
                     maxLines: 5,
                     style: GoogleFonts.jetBrainsMono(
                       color: Colors.white,
                       fontSize: 11,
                     ),
-                    decoration: InputDecoration(
-                      filled: true,
-                      fillColor: Colors.white.withValues(alpha: 0.03),
-                      enabledBorder: OutlineInputBorder(
-                        borderSide: BorderSide(
-                          color: Colors.white.withValues(alpha: 0.1),
-                        ),
-                      ),
-                      focusedBorder: const OutlineInputBorder(
-                        borderSide: BorderSide(color: NeoColors.fuchsia),
-                      ),
-                    ),
+                    decoration: cyberDialogInputDecoration(),
                   ),
                 ],
               ),
@@ -801,7 +784,7 @@ class _ChatScreenState extends State<ChatScreen> {
           );
         },
       ),
-    );
+    ).whenComplete(promptController.dispose);
   }
 
   void _startModel(String path) {

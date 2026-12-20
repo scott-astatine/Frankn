@@ -235,6 +235,49 @@ pub async fn start_media_sync(peer_map: PeerMap) {
     }
 }
 
+pub async fn get_default_sink_info() -> (Option<String>, Option<f64>) {
+    #[cfg(target_os = "linux")]
+    {
+        let default_sink = match tokio::process::Command::new("pactl")
+            .args(["get-default-sink"])
+            .output()
+            .await
+        {
+            Ok(out) => String::from_utf8_lossy(&out.stdout).trim().to_string(),
+            Err(_) => return (None, None),
+        };
+        if default_sink.is_empty() {
+            return (None, None);
+        }
+
+        if let Ok(output) = tokio::process::Command::new("pactl")
+            .args(["-f", "json", "list", "sinks"])
+            .output()
+            .await
+            && let Ok(json_str) = String::from_utf8(output.stdout)
+            && let Ok(sinks) = serde_json::from_str::<serde_json::Value>(&json_str)
+            && let Some(arr) = sinks.as_array()
+        {
+            for sink in arr {
+                let id = sink["name"].as_str().unwrap_or("");
+                if id == default_sink {
+                    let name = sink["description"].as_str().map(|s| s.to_string());
+                    let vol = sink["volume"]["front-left"]["value_percent"]
+                        .as_str()
+                        .and_then(|s| s.trim_end_matches('%').parse::<f64>().ok())
+                        .map(|p| (p / 100.0).clamp(0.0, 1.5));
+                    return (name, vol);
+                }
+            }
+        }
+        (Some(default_sink), None)
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        (None, None)
+    }
+}
+
 pub async fn get_all_audio_devices(ctx: &CommandContext) {
     #[cfg(target_os = "linux")]
     {

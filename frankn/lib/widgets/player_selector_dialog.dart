@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:frankn/services/rtc_thin_client.dart';
 import 'package:frankn/utils/utils.dart';
 import 'package:frankn/utils/dc_msg_util.dart';
-import 'package:frankn/utils/cyber_card.dart';
+import 'package:frankn/widgets/cyber_alert_dialog.dart';
 
 void showPlayerSelectorDialog(BuildContext context, RtcThinClient client) {
   showDialog(
@@ -41,11 +41,11 @@ class _PlayerSelectorDialogState extends State<_PlayerSelectorDialog> {
           });
         }
       } else if (msg is HostMsgUnknown && msg.raw.containsKey('players')) {
-          setState(() {
-            _players = List<String>.from(msg.raw['players'] ?? []);
-            _activePlayer = msg.raw['active_player']?.toString();
-            _isLoading = false;
-          });
+        setState(() {
+          _players = List<String>.from(msg.raw['players'] ?? []);
+          _activePlayer = msg.raw['active_player']?.toString();
+          _isLoading = false;
+        });
       }
     });
 
@@ -59,9 +59,7 @@ class _PlayerSelectorDialogState extends State<_PlayerSelectorDialog> {
   }
 
   void _selectPlayer(String playerName) {
-    widget.client.sendDcMsg(DcMsgSetActivePlayer(
-      playerName: playerName,
-    ));
+    widget.client.sendDcMsg(DcMsgSetActivePlayer(playerName: playerName));
     // Give it a moment to take effect, then request sync
     Future.delayed(const Duration(milliseconds: 300), () {
       widget.client.sendDcMsg(const DcMsgGetMediaStatus());
@@ -75,113 +73,112 @@ class _PlayerSelectorDialogState extends State<_PlayerSelectorDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      backgroundColor: Colors.transparent,
-      contentPadding: EdgeInsets.zero,
-      content: CyberCard(
-        borderColor: AppColors.accentSecondary.withValues(alpha: 0.3),
-        child: Container(
-          width: 300,
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Icon(Icons.monitor_outlined, color: AppColors.accentSecondary),
-                  const SizedBox(width: 12),
-                  const Text(
-                    "SELECT PLAYER",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.5,
-                    ),
-                  ),
-                ],
+    return CyberAlertDialog(
+      title: 'SELECT PLAYER',
+      icon: Icons.monitor_outlined,
+      content: _isLoading
+          ? const Padding(
+              padding: EdgeInsets.symmetric(vertical: 22),
+              child: Center(
+                child: CircularProgressIndicator(
+                  color: AppColors.accentSecondary,
+                ),
               ),
-              const SizedBox(height: 24),
-              if (_isLoading)
-                const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(24.0),
-                    child: CircularProgressIndicator(color: AppColors.accentSecondary),
-                  ),
-                )
-              else if (_players.isEmpty)
-                const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(24.0),
-                    child: Text(
-                      "NO PLAYERS FOUND",
-                      style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
-                    ),
-                  ),
-                )
-              else
-                ..._players.map((p) {
-                  final isActive = p == _activePlayer;
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 8.0),
-                    child: InkWell(
-                      onTap: () => _selectPlayer(p),
-                      borderRadius: BorderRadius.circular(8),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isActive
-                              ? AppColors.accentSecondary.withValues(alpha: 0.1)
-                              : Colors.white.withValues(alpha: 0.05),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: isActive
-                                ? AppColors.accentSecondary.withValues(alpha: 0.5)
-                                : Colors.transparent,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              _cleanName(p),
-                              style: TextStyle(
-                                color: isActive
-                                    ? AppColors.accentSecondary
-                                    : Colors.white,
-                                fontWeight: isActive
-                                    ? FontWeight.bold
-                                    : FontWeight.normal,
-                                fontSize: 13,
-                              ),
-                            ),
-                            if (isActive)
-                              const Icon(
-                                Icons.check,
-                                color: AppColors.accentSecondary,
-                                size: 16,
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  );
-                }),
-              const SizedBox(height: 16),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text(
-                    "CANCEL",
-                    style: TextStyle(color: AppColors.textSecondary),
+            )
+          : _players.isEmpty
+          ? const Padding(
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: Center(
+                child: Text(
+                  'NO PLAYERS FOUND',
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
                   ),
                 ),
               ),
+            )
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final player in _players)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: _PlayerOption(
+                      name: _cleanName(player),
+                      active: player == _activePlayer,
+                      onTap: () => _selectPlayer(player),
+                    ),
+                  ),
+              ],
+            ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text(
+            'CANCEL',
+            style: TextStyle(color: AppColors.textSecondary),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PlayerOption extends StatelessWidget {
+  final String name;
+  final bool active;
+  final VoidCallback onTap;
+
+  const _PlayerOption({
+    required this.name,
+    required this.active,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = AppColors.accentSecondary;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: active
+                ? accent.withValues(alpha: 0.10)
+                : const Color(0xFF0B0C10),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: active ? accent.withValues(alpha: 0.55) : Colors.white12,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                active ? Icons.radio_button_checked : Icons.play_circle_outline,
+                size: 19,
+                color: active ? accent : AppColors.textSecondary,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: active ? accent : Colors.white,
+                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+              if (active) ...[
+                const SizedBox(width: 8),
+                Icon(Icons.check_rounded, color: accent, size: 18),
+              ],
             ],
           ),
         ),
@@ -189,4 +186,3 @@ class _PlayerSelectorDialogState extends State<_PlayerSelectorDialog> {
     );
   }
 }
-

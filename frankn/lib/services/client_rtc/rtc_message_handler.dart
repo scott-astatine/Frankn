@@ -572,6 +572,8 @@ mixin RtcMessageHandler on RtcClientBase {
           genDcMsgController.add(msg);
         case HostMsgCapabilityActivationStatus():
           genDcMsgController.add(msg);
+        case HostMsgSystemStatus():
+          genDcMsgController.add(msg);
         case HostMsgTelemetry():
           final cpu = msg.cpuLoad.toStringAsFixed(1);
 

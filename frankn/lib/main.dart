@@ -20,7 +20,7 @@ final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   FlutterCryptography.enable();
-  SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  applyNormalSystemUi();
   FlutterForegroundTask.initCommunicationPort();
 
   print("UI Isolate: Initializing services...");
@@ -135,15 +135,22 @@ class _FranknAppState extends State<FranknApp> with WidgetsBindingObserver {
   @override
   void didChangeMetrics() {
     super.didChangeMetrics();
-    // Forcefully restore sticky immersive fullscreen when overlay offsets change
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    if (isAppFullscreenActive) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    } else {
+      applyNormalSystemUi();
+    }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
     if (state == AppLifecycleState.resumed) {
-      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+      if (isAppFullscreenActive) {
+        SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+      } else {
+        applyNormalSystemUi();
+      }
     }
   }
 
@@ -152,20 +159,23 @@ class _FranknAppState extends State<FranknApp> with WidgetsBindingObserver {
     return ValueListenableBuilder<Locale>(
       valueListenable: appLocale,
       builder: (context, locale, _) {
-        return MaterialApp(
-          navigatorKey: navigatorKey,
-          onGenerateTitle: (context) => AppLocalizations.of(context)!.appName,
-          theme: CyberTheme.themeData,
-          locale: locale,
-          localizationsDelegates: const [
-            AppLocalizations.delegate,
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const HomeScreen(),
-          debugShowCheckedModeBanner: false,
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: kAppSystemUiOverlayStyle,
+          child: MaterialApp(
+            navigatorKey: navigatorKey,
+            onGenerateTitle: (context) => AppLocalizations.of(context)!.appName,
+            theme: CyberTheme.themeData,
+            locale: locale,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const HomeScreen(),
+            debugShowCheckedModeBanner: false,
+          ),
         );
       },
     );

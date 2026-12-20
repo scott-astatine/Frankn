@@ -202,8 +202,17 @@ impl HostConfig {
             config.host_id = peer_id;
         }
 
+        let previous_default = "wss://152.67.19.202:8037";
+        let mut signaling_url_changed = false;
         if let Some(secure_url) = config.signaling_url.strip_prefix("ws://") {
             config.signaling_url = format!("wss://{secure_url}");
+            signaling_url_changed = true;
+        }
+        if config.signaling_url == previous_default {
+            config.signaling_url = "wss://sigfrankn.scottastatine.xyz:8037".to_string();
+            signaling_url_changed = true;
+        }
+        if signaling_url_changed {
             config.save().await;
         }
 
@@ -250,7 +259,7 @@ impl HostConfig {
 
             let signaling_url: String = Input::new()
                 .with_prompt("Signaling Server URL")
-                .default("wss://152.67.19.202:8037".to_string())
+                .default("wss://sigfrankn.scottastatine.xyz:8037".to_string())
                 .interact_text()
                 .expect("Failed to get signaling URL");
 

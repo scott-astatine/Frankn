@@ -1,230 +1,239 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:frankn/screens/camera_screen.dart';
+import 'package:frankn/screens/dohee_chat_screen.dart';
+import 'package:frankn/screens/file_browser_screen.dart';
+import 'package:frankn/screens/process_manager_screen.dart';
+import 'package:frankn/screens/ssh_screen.dart';
+import 'package:frankn/screens/syslog_screen.dart';
+import 'package:frankn/screens/trackpad_screen.dart';
+import 'package:frankn/services/client_rtc/rtc.dart';
+import 'package:frankn/services/dashboard_controller.dart';
+import 'package:frankn/services/live_log_controller.dart';
 import 'package:frankn/services/rtc_thin_client.dart';
-import 'package:frankn/utils/utils.dart';
-import 'package:frankn/utils/cyber_card.dart';
-import 'package:frankn/widgets/quick_functions.dart';
-import 'package:frankn/generated/l10n/app_localizations.dart';
-import 'package:frankn/screens/log_terminal_screen.dart';
-
-import 'package:frankn/utils/dc_msg_util.dart';
+import 'package:frankn/services/settings_service.dart';
+import 'package:frankn/widgets/dashboard/floating_pill_dock.dart';
+import 'package:frankn/widgets/dashboard/media_deck_card.dart';
+import 'package:frankn/widgets/dashboard/quick_controls_card.dart';
+import 'package:frankn/widgets/dashboard/telemetry_strip.dart';
+import 'package:frankn/widgets/dohee_chat/model_selector_dialog.dart';
 
 class FranknDashboard extends StatefulWidget {
   final RtcThinClient client;
-  const FranknDashboard({super.key, required this.client});
+  final DashboardController controller;
+  final LiveLogController logController;
+
+  const FranknDashboard({
+    super.key,
+    required this.client,
+    required this.controller,
+    required this.logController,
+  });
 
   @override
   State<FranknDashboard> createState() => _FranknDashboardState();
 }
 
 class _FranknDashboardState extends State<FranknDashboard> {
-  final List<String> _logs = [];
-  double _cpu = 0.0;
-  double _ram = 0.0;
-  int _ping = 0;
-  bool _hasTelemetry = false;
+  DashboardController get _controller => widget.controller;
 
-  Timer? _pingTimer;
-  int? _lastPingTime;
-
-  @override
-  void initState() {
-    super.initState();
-
-    // 1. Listen for connection logs
-    widget.client.logStream.listen((log) {
-      if (mounted) {
-        setState(() {
-          _logs.insert(0, log);
-          if (_logs.length > 50) _logs.removeLast();
-        });
+  Future<void> _openDoheeChat() async {
+    final model = SettingsService().llmDefaultModel;
+    if (model.isEmpty) {
+      final selected = await showDialog<String>(
+        context: context,
+        builder: (_) => ModelSelectorDialog(client: widget.client),
+      );
+      if (selected != null && mounted) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) =>
+                ChatScreen(client: widget.client, modelPath: selected),
+          ),
+        );
       }
-    });
-
-    // 2. Listen for host responses (Telemetry + Pongs)
-    widget.client.genDcMsgStream.listen((msg) {
-      if (!mounted) return;
-
-      // Handle Telemetry Broadcast
-      if (msg is HostMsgTelemetry) {
-        setState(() {
-          _cpu = msg.cpuLoad;
-          _ram = msg.usedMem / (1024 * 1024 * 1024);
-          _hasTelemetry = true;
-        });
-      }
-      // Handle Ping Response (RTT calculation)
-      else if (msg is HostMsgResponse) {
-        final data = msg.data;
-        if (data is Map && data['response'] == 'Pong') {
-          if (_lastPingTime != null) {
-            setState(() {
-              _ping = DateTime.now().millisecondsSinceEpoch - _lastPingTime!;
-              _lastPingTime = null;
-            });
-          }
-        }
-      }
-    });
-
-    // 3. Start periodic Ping heartbeat (every 5s)
-    _pingTimer = Timer.periodic(const Duration(seconds: 5), (_) => _sendPing());
-    _sendPing();
-  }
-
-  void _sendPing() {
-    if (widget.client.currentHostState == HostConnectionState.authenticated) {
-      _lastPingTime = DateTime.now().millisecondsSinceEpoch;
-      widget.client.sendDcMsg(const DcMsgPing());
+      return;
     }
+
+    if (!mounted) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChatScreen(client: widget.client, modelPath: model),
+      ),
+    );
   }
 
-  @override
-  void dispose() {
-    _pingTimer?.cancel();
-    super.dispose();
+  Future<void> _openTerminal() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => SShScreen(client: widget.client)),
+    );
+    _controller.refreshDockStatus();
+  }
+
+  void _openCamera() {
+    final providerId = RtcClient().findProviderForCapability('camera');
+    final entry = providerId != null
+        ? RtcClient().capabilityInventory.find('camera', providerId)
+        : null;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CameraScreen(
+          nodeId: providerId,
+          nodeName:
+              entry?.provider.displayName ??
+              widget.client.currentHostName ??
+              'CAMERA',
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        children: [
-          const SizedBox(height: 8),
-          _buildTelemetryHUD(),
-          const SizedBox(height: 16),
-          Expanded(
-            child: SingleChildScrollView(
-              child: QuickFunction(client: widget.client),
-            ),
-          ),
-          _buildLiveLog(),
-        ],
-      ),
-    );
-  }
+    return ListenableBuilder(
+      listenable: Listenable.merge([_controller, widget.logController]),
+      builder: (context, _) {
+        final bottomInset = MediaQuery.of(context).padding.bottom;
+        final isLogHidden = widget.logController.isHidden;
+        final dockBottom = (isLogHidden ? 14.0 : 94.0) + bottomInset;
+        // Reserve room for the pinned dock (74px) + its bottom margin + breathing room.
+        final scrollBottom = dockBottom + 74.0 + (isLogHidden ? 46.0 : 18.0);
 
-  Widget _buildTelemetryHUD() {
-    final l10n = AppLocalizations.of(context)!;
-    return CyberCard(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
+        return Stack(
           children: [
-            _buildStatItem(
-              l10n.cpu,
-              _hasTelemetry
-                  ? "${_cpu.toStringAsFixed(1)}%"
-                  : l10n.syncing.toUpperCase(),
-              AppColors.accentPrimary,
-            ),
-            _buildHUDDivider(),
-            _buildStatItem(
-              l10n.ram,
-              _hasTelemetry
-                  ? "${_ram.toStringAsFixed(1)} GB"
-                  : l10n.syncing.toUpperCase(),
-              Colors.white,
-            ),
-            _buildHUDDivider(),
-            _buildStatItem(
-              l10n.ping,
-              _ping > 0 ? "${_ping}ms" : l10n.syncing.toUpperCase(),
-              AppColors.accentSuccess,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHUDDivider() => Container(
-    width: 1,
-    height: 32,
-    color: Colors.white.withValues(alpha: 0.05),
-  );
-
-  Widget _buildStatItem(String label, String value, Color color) {
-    return Column(
-      children: [
-        Text(
-          label.toUpperCase(),
-          style: const TextStyle(
-            fontSize: 10,
-            color: AppColors.textSecondary,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 1,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 16,
-            color: color,
-            fontFamily: 'JetBrainsMonoNerdFont',
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildLiveLog() {
-    final l10n = AppLocalizations.of(context)!;
-    return Container(
-      padding: const EdgeInsets.only(bottom: 12, top: 10),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: Colors.white10)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                l10n.liveLog.toUpperCase(),
-                style: const TextStyle(
-                  color: AppColors.accentPrimary,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1.5,
-                ),
+            SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(14, 6, 14, scrollBottom),
+              child: Column(
+                children: [
+                  TelemetryStrip(controller: _controller),
+                  const SizedBox(height: 14),
+                  MediaDeckCard(controller: _controller),
+                  const SizedBox(height: 14),
+                  QuickControlsCard(controller: _controller),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _UtilityTile(
+                          icon: Icons.folder_outlined,
+                          label: 'FILES',
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  FileBrowserScreen(client: widget.client),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _UtilityTile(
+                          icon: Icons.show_chart_rounded,
+                          label: 'PROCESSES',
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  ProcessManagerScreen(client: widget.client),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _UtilityTile(
+                          icon: Icons.description_outlined,
+                          label: 'SYS LOG',
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  SyslogScreen(client: widget.client),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              IconButton(
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-                icon: const Icon(
-                  Icons.fullscreen_exit,
-                  size: 16,
-                  color: Colors.white24,
-                ),
-                onPressed: () => Navigator.push(
+            ),
+            AnimatedPositioned(
+              duration: const Duration(milliseconds: 240),
+              curve: Curves.easeOutCubic,
+              left: 14,
+              right: 14,
+              bottom: dockBottom,
+              child: FloatingPillDock(
+                doheeEnabled: _controller.doheeEnabled,
+                hasActiveSsh: _controller.hasActiveSsh,
+                hasCameraAvailable: _controller.hasCameraAvailable,
+                onDoheeTap: _openDoheeChat,
+                onTerminalTap: _openTerminal,
+                onTrackpadTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => LogTerminalScreen(client: widget.client),
+                    builder: (_) => TrackpadScreen(client: widget.client),
                   ),
+                ),
+                onCameraTap: _openCamera,
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _UtilityTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const _UtilityTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0C0D12),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: Colors.white.withValues(alpha: 0.78), size: 24),
+              const SizedBox(height: 8),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.0,
+                  color: Colors.white.withValues(alpha: 0.85),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Text(
-            _logs.isEmpty
-                ? "> [IDLE] Listening for neural signals..."
-                : "> ${_logs.first}",
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontFamily: 'JetBrainsMonoNerdFont',
-              fontSize: 10,
-              color: Colors.white38,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

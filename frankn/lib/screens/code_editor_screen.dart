@@ -84,6 +84,7 @@ class _CodeEditorScreenState extends State<CodeEditorScreen>
 
   @override
   void dispose() {
+    exitFullscreenMode();
     _transferSub?.cancel();
     if (!_isInitialized && _activeDownloadId != null) {
       client.sendIntent(IsolateAction.cancelTransfer, {
@@ -98,6 +99,7 @@ class _CodeEditorScreenState extends State<CodeEditorScreen>
   @override
   void initState() {
     super.initState();
+    enterFullscreenMode();
     _controller = CodeLineEditingController();
     if (widget.localFilePath != null) {
       _readLocalFile(widget.localFilePath!);

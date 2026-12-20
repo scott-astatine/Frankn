@@ -392,10 +392,9 @@ class _NeuralDeckPlayerState extends State<NeuralDeckPlayer> {
                                 icon: Icons.tune_rounded,
                                 size: 18,
                                 color: AppColors.textSecondary,
-                                onTap: () => showDialog(
-                                  context: context,
-                                  builder: (context) =>
-                                      VolumeMixerDialog(client: widget.client),
+                                onTap: () => showVolumeMixerDialog(
+                                  context,
+                                  widget.client,
                                 ),
                               ),
                             ],

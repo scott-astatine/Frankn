@@ -24,6 +24,7 @@ class _SShScreenState extends State<SShScreen> {
   late final TerminalController _terminalController;
   final _userController = TextEditingController(text: '');
   final _passController = TextEditingController();
+  bool _obscureSshPassword = true;
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +66,8 @@ class _SShScreenState extends State<SShScreen> {
   @override
   void dispose() {
     _terminalController.dispose();
+    _userController.dispose();
+    _passController.dispose();
     super.dispose();
   }
 
@@ -103,7 +106,8 @@ class _SShScreenState extends State<SShScreen> {
     } catch (e) {
       widget.client.lastSshUsername = null;
       widget.client.lastSshPassword = null;
-      if (mounted) _loginDialog(error: "Session restored failed: ${e.toString()}");
+      if (mounted)
+        _loginDialog(error: "Session restored failed: ${e.toString()}");
     }
   }
 
@@ -159,8 +163,12 @@ class _SShScreenState extends State<SShScreen> {
       context: context,
       barrierDismissible: false,
       builder: (context) => CyberAlertDialog(
-        borderColor: error != null ? AppColors.accentError : AppColors.accentPrimary,
-        titleColor: error != null ? AppColors.accentError : AppColors.accentPrimary,
+        borderColor: error != null
+            ? AppColors.accentError
+            : AppColors.accentPrimary,
+        titleColor: error != null
+            ? AppColors.accentError
+            : AppColors.accentPrimary,
         title: error != null ? "AUTHENTICATION FAILED" : "SSH AUTHENTICATION",
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -180,24 +188,31 @@ class _SShScreenState extends State<SShScreen> {
             TextField(
               controller: _userController,
               style: const TextStyle(color: Colors.white),
-              decoration: const InputDecoration(
-                labelText: "USERNAME",
-                labelStyle: TextStyle(color: AppColors.textSecondary, fontSize: 10),
-                enabledBorder: UnderlineInputBorder(
-                  borderSide: BorderSide(color: AppColors.accentPrimary),
-                ),
-              ),
+              textInputAction: TextInputAction.next,
+              decoration: cyberDialogInputDecoration(labelText: "USERNAME"),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _passController,
-              obscureText: true,
+              obscureText: _obscureSshPassword,
               style: const TextStyle(color: Colors.white),
-              decoration: const InputDecoration(
+              textInputAction: TextInputAction.done,
+              decoration: cyberDialogInputDecoration(
                 labelText: "PASSCODE (LEAVE BLANK FOR HOST PWD)",
-                labelStyle: TextStyle(color: AppColors.textSecondary, fontSize: 10),
-                enabledBorder: UnderlineInputBorder(
-                  borderSide: BorderSide(color: AppColors.textSecondary),
+                suffixIcon: IconButton(
+                  tooltip: _obscureSshPassword
+                      ? "Show passcode"
+                      : "Hide passcode",
+                  onPressed: () => setState(
+                    () => _obscureSshPassword = !_obscureSshPassword,
+                  ),
+                  icon: Icon(
+                    _obscureSshPassword
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                    color: AppColors.textSecondary,
+                    size: 19,
+                  ),
                 ),
               ),
             ),
@@ -228,7 +243,9 @@ class _SShScreenState extends State<SShScreen> {
             onPressed: () async {
               Navigator.pop(context);
               final user = _userController.text;
-              final pass = _passController.text.isNotEmpty ? _passController.text : null;
+              final pass = _passController.text.isNotEmpty
+                  ? _passController.text
+                  : null;
               try {
                 await _controller.startSession(user, pass);
                 widget.client.lastSshUsername = user;

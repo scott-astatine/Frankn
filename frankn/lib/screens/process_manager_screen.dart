@@ -49,11 +49,11 @@ class _ProcessManagerScreenState extends State<ProcessManagerScreen> {
           });
         }
       } else if (msg is HostMsgUnknown && msg.raw.containsKey('processes')) {
-          setState(() {
-            _processes = msg.raw['processes'];
-            _stats ??= msg.raw['stats'];
-            _isLoading = false;
-          });
+        setState(() {
+          _processes = msg.raw['processes'];
+          _stats ??= msg.raw['stats'];
+          _isLoading = false;
+        });
       }
     });
 
@@ -83,10 +83,12 @@ class _ProcessManagerScreenState extends State<ProcessManagerScreen> {
 
   void _fetchProcesses() {
     setState(() => _isLoading = true);
-    widget.client.sendDcMsg(DcMsgListProcesses(
-      sortBy: _sortBy,
-      filter: _searchQuery.isEmpty ? null : _searchQuery,
-    ));
+    widget.client.sendDcMsg(
+      DcMsgListProcesses(
+        sortBy: _sortBy,
+        filter: _searchQuery.isEmpty ? null : _searchQuery,
+      ),
+    );
   }
 
   void _onSearchChanged(String value) {
@@ -145,7 +147,7 @@ class _ProcessManagerScreenState extends State<ProcessManagerScreen> {
               floating: true,
               snap: true,
               pinned: false,
-              primary: false,
+              primary: true,
               backgroundColor: Colors.transparent,
               elevation: 0,
               automaticallyImplyLeading: false,
@@ -240,7 +242,11 @@ class _ProcessManagerScreenState extends State<ProcessManagerScreen> {
             }),
           ),
           PopupMenuButton<String>(
-            icon: const Icon(Icons.sort, color: AppColors.accentPrimary, size: 20),
+            icon: const Icon(
+              Icons.sort,
+              color: AppColors.accentPrimary,
+              size: 20,
+            ),
             onSelected: (val) {
               setState(() => _sortBy = val);
               _fetchProcesses();
@@ -443,7 +449,9 @@ class _ProcessManagerScreenState extends State<ProcessManagerScreen> {
                     ),
                     Icon(
                       Icons.close,
-                      color: isExpanded ? AppColors.accentError : Colors.white10,
+                      color: isExpanded
+                          ? AppColors.accentError
+                          : Colors.white10,
                       size: 20,
                     ),
                   ],

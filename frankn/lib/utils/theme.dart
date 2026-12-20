@@ -1,4 +1,37 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+/// Default edge-to-edge system UI style matching Frankn's dark surfaces.
+const SystemUiOverlayStyle kAppSystemUiOverlayStyle = SystemUiOverlayStyle(
+  statusBarColor: Colors.transparent,
+  statusBarIconBrightness: Brightness.light,
+  statusBarBrightness: Brightness.dark,
+  systemNavigationBarColor: AppColors.background,
+  systemNavigationBarIconBrightness: Brightness.light,
+  systemNavigationBarDividerColor: Colors.transparent,
+  systemNavigationBarContrastEnforced: false,
+);
+
+int _fullscreenDepth = 0;
+
+bool get isAppFullscreenActive => _fullscreenDepth > 0;
+
+void applyNormalSystemUi() {
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  SystemChrome.setSystemUIOverlayStyle(kAppSystemUiOverlayStyle);
+}
+
+void enterFullscreenMode() {
+  _fullscreenDepth++;
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+}
+
+void exitFullscreenMode() {
+  if (_fullscreenDepth > 0) _fullscreenDepth--;
+  if (_fullscreenDepth == 0) {
+    applyNormalSystemUi();
+  }
+}
 
 class ColorPalette {
   // Backgrounds
@@ -127,6 +160,7 @@ class CyberTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
+        systemOverlayStyle: kAppSystemUiOverlayStyle,
         titleTextStyle: TextStyle(
           color: Colors.white,
           fontSize: 16,

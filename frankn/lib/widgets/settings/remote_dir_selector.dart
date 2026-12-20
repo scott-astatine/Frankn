@@ -5,6 +5,7 @@ import 'package:frankn/utils/file_browser/file_browser_state.dart';
 import 'package:frankn/utils/file_browser/file_browser_ui.dart';
 import 'package:frankn/utils/utils.dart';
 import 'package:frankn/utils/dc_msg_util.dart';
+import 'package:frankn/widgets/cyber_alert_dialog.dart';
 
 /// A specialized modal file browser used for selecting a directory on the host.
 class RemoteDirSelector extends StatefulWidget {
@@ -47,64 +48,49 @@ class _RemoteDirSelectorState extends State<RemoteDirSelector> {
     final controller = TextEditingController();
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF0F0F0F),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.accentPrimary),
-        ),
-        title: const Text(
-          "CREATE NEW FOLDER",
-          style: TextStyle(
-            color: AppColors.accentPrimary,
-            fontWeight: FontWeight.w900,
-            fontSize: 14,
-            letterSpacing: 1,
-          ),
-        ),
+      builder: (context) => CyberAlertDialog(
+        title: "CREATE NEW FOLDER",
+        icon: Icons.create_new_folder_outlined,
+        borderColor: AppColors.accentPrimary,
+        titleColor: AppColors.accentPrimary,
         content: TextField(
           controller: controller,
           style: const TextStyle(color: Colors.white, fontSize: 13),
-          decoration: const InputDecoration(
-            hintText: "Folder Name",
-            hintStyle: TextStyle(color: Colors.white38),
-            enabledBorder: UnderlineInputBorder(
-              borderSide: BorderSide(color: Colors.white10),
-            ),
-            focusedBorder: UnderlineInputBorder(
-              borderSide: BorderSide(color: AppColors.accentPrimary),
-            ),
-          ),
+          decoration: cyberDialogInputDecoration(hintText: "Folder Name"),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text("ABORT", style: TextStyle(color: AppColors.textSecondary)),
+            child: const Text(
+              "ABORT",
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
           ),
           TextButton(
             onPressed: () {
               final name = controller.text.trim();
               if (name.isNotEmpty) {
                 final currentPath = _browserState.currentPath;
-                final newPath = currentPath.endsWith('/') 
-                    ? "$currentPath$name" 
+                final newPath = currentPath.endsWith('/')
+                    ? "$currentPath$name"
                     : "$currentPath/$name";
-                
-                widget.client.sendDcMsg(DcMsgMkdir(
-                  path: newPath,
-                ));
-                
+
+                widget.client.sendDcMsg(DcMsgMkdir(path: newPath));
+
                 // Wait briefly for host to create, then refresh
                 Future.delayed(const Duration(milliseconds: 300), () {
                   _browserState.refreshDirectory();
                 });
-                
+
                 Navigator.pop(context);
               }
             },
             child: const Text(
               "CREATE",
-              style: TextStyle(color: AppColors.accentPrimary, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                color: AppColors.accentPrimary,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
         ],
@@ -139,7 +125,10 @@ class _RemoteDirSelectorState extends State<RemoteDirSelector> {
                 padding: const EdgeInsets.all(20),
                 child: Row(
                   children: [
-                    const Icon(Icons.folder_open, color: AppColors.accentPrimary),
+                    const Icon(
+                      Icons.folder_open,
+                      color: AppColors.accentPrimary,
+                    ),
                     const SizedBox(width: 12),
                     const Expanded(
                       child: Text(
@@ -153,7 +142,10 @@ class _RemoteDirSelectorState extends State<RemoteDirSelector> {
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.create_new_folder_outlined, color: AppColors.accentPrimary),
+                      icon: const Icon(
+                        Icons.create_new_folder_outlined,
+                        color: AppColors.accentPrimary,
+                      ),
                       onPressed: _createNewFolder,
                     ),
                     IconButton(
@@ -186,14 +178,24 @@ class _RemoteDirSelectorState extends State<RemoteDirSelector> {
                   itemCount: _browserState.entries.length,
                   itemBuilder: (context, index) {
                     final rawEntry = _browserState.entries[index];
-                    final entry = RemoteEntry.fromJson(Map<String, dynamic>.from(rawEntry));
+                    final entry = RemoteEntry.fromJson(
+                      Map<String, dynamic>.from(rawEntry),
+                    );
                     if (!entry.isDir) return const SizedBox.shrink();
 
                     return ListTile(
-                      leading: const Icon(Icons.folder, color: AppColors.accentSuccess, size: 20),
+                      leading: const Icon(
+                        Icons.folder,
+                        color: AppColors.accentSuccess,
+                        size: 20,
+                      ),
                       title: Text(
                         entry.name,
-                        style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       onTap: () {
                         _browserState.navigateDown(entry.name);
@@ -209,15 +211,26 @@ class _RemoteDirSelectorState extends State<RemoteDirSelector> {
                 child: SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
-                    onPressed: () => Navigator.pop(context, _browserState.currentPath),
+                    onPressed: () =>
+                        Navigator.pop(context, _browserState.currentPath),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.accentPrimary.withValues(alpha: 0.1),
+                      backgroundColor: AppColors.accentPrimary.withValues(
+                        alpha: 0.1,
+                      ),
                       foregroundColor: AppColors.accentPrimary,
-                      side: const BorderSide(color: AppColors.accentPrimary, width: 1),
+                      side: const BorderSide(
+                        color: AppColors.accentPrimary,
+                        width: 1,
+                      ),
                       padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
-                    child: const Text("CHOOSE_CURRENT_DIRECTORY", style: TextStyle(fontWeight: FontWeight.bold)),
+                    child: const Text(
+                      "CHOOSE_CURRENT_DIRECTORY",
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
                   ),
                 ),
               ),

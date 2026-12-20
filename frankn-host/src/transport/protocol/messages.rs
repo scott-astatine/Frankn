@@ -198,6 +198,17 @@ pub enum HostMessage {
         cpu_temp: f32,
     },
 
+    #[serde(rename = "system_status")]
+    SystemStatus {
+        wifi_enabled: bool,
+        bluetooth_enabled: bool,
+        is_locked: bool,
+        active_sink_name: Option<String>,
+        volume: Option<f64>,
+        dohee_enabled: bool,
+        timestamp: u64,
+    },
+
     // ── New resume-aware transfer protocol ──
     /// ACK for received upload chunks. Tells client how much host has persisted.
     #[serde(rename = "transfer_ack")]

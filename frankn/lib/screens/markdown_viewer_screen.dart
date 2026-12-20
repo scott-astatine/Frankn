@@ -60,7 +60,7 @@ class _MarkdownViewerScreenState extends State<MarkdownViewerScreen>
               floating: true,
               snap: true,
               pinned: false,
-              primary: false,
+              primary: true,
               backgroundColor: Colors.transparent,
               elevation: 0,
               automaticallyImplyLeading: false,
@@ -169,7 +169,10 @@ class _MarkdownViewerScreenState extends State<MarkdownViewerScreen>
               onPressed: _loadFile,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.surface,
-                side: const BorderSide(color: AppColors.markdownPrimary, width: 0.5),
+                side: const BorderSide(
+                  color: AppColors.markdownPrimary,
+                  width: 0.5,
+                ),
               ),
               child: Text(
                 "RETRY CONNECTION",
@@ -297,10 +300,7 @@ class _MarkdownViewerScreenState extends State<MarkdownViewerScreen>
           color: AppColors.surfaceSecondary.withValues(alpha: 0.6),
           borderRadius: BorderRadius.circular(6),
           border: Border(
-            left: BorderSide(
-              color: AppColors.accentWarning,
-              width: 3.5,
-            ),
+            left: BorderSide(color: AppColors.accentWarning, width: 3.5),
           ),
         ),
         blockquotePadding: const EdgeInsets.symmetric(
@@ -366,7 +366,9 @@ class _MarkdownViewerScreenState extends State<MarkdownViewerScreen>
                   style: IconButton.styleFrom(
                     padding: EdgeInsets.zero,
                     minimumSize: const Size(36, 36),
-                    backgroundColor: AppColors.background.withValues(alpha: 0.5),
+                    backgroundColor: AppColors.background.withValues(
+                      alpha: 0.5,
+                    ),
                     shape: const CircleBorder(),
                   ),
                 ),
@@ -385,7 +387,9 @@ class _MarkdownViewerScreenState extends State<MarkdownViewerScreen>
                     style: IconButton.styleFrom(
                       padding: EdgeInsets.zero,
                       minimumSize: const Size(36, 36),
-                      backgroundColor: AppColors.background.withValues(alpha: 0.5),
+                      backgroundColor: AppColors.background.withValues(
+                        alpha: 0.5,
+                      ),
                       shape: const CircleBorder(),
                     ),
                   ),

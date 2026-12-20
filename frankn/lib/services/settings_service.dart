@@ -35,7 +35,10 @@ class SettingsService {
       'enable_notification_vibration';
 
   // Default Values
-  static const String _defaultSignalingUrl = 'wss://152.67.19.202:8037';
+  static const String _defaultSignalingUrl =
+      'wss://sigfrankn.scottastatine.xyz:8037';
+  static const String _previousDefaultSignalingUrl =
+      'wss://152.67.19.202:8037';
   static const String _defaultColorScheme = 'Cyberpunk';
   static const String _defaultLocale = 'en';
   static const String _defaultLlmModel = '';
@@ -48,11 +51,17 @@ class SettingsService {
   Future<void> initialize() async {
     _prefs = await SharedPreferences.getInstance();
     final savedUrl = _prefs.getString(_keySignalingUrl);
-    if (savedUrl != null && savedUrl.startsWith('ws://')) {
-      await _prefs.setString(
-        _keySignalingUrl,
-        'wss://${savedUrl.substring(5)}',
-      );
+    if (savedUrl != null) {
+      var migratedUrl = savedUrl;
+      if (migratedUrl.startsWith('ws://')) {
+        migratedUrl = 'wss://${migratedUrl.substring(5)}';
+      }
+      if (migratedUrl == _previousDefaultSignalingUrl) {
+        migratedUrl = _defaultSignalingUrl;
+      }
+      if (migratedUrl != savedUrl) {
+        await _prefs.setString(_keySignalingUrl, migratedUrl);
+      }
     }
   }
 
@@ -160,6 +169,18 @@ class SettingsService {
     hosts.add({'id': id, 'name': name});
     final list = hosts.map((e) => jsonEncode(e)).toList();
     await _prefs.setStringList(_keySavedHosts, list);
+  }
+
+  /// Records the current timestamp as the last successful connection time for a saved host.
+  Future<void> recordHostConnected(String id) async {
+    final hosts = savedHosts;
+    final index = hosts.indexWhere((h) => h['id'] == id);
+    if (index != -1) {
+      hosts[index]['last_connected'] =
+          DateTime.now().millisecondsSinceEpoch.toString();
+      final list = hosts.map((e) => jsonEncode(e)).toList();
+      await _prefs.setStringList(_keySavedHosts, list);
+    }
   }
 
   /// Updates the display name (alias) for a saved host.

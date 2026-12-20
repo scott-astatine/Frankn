@@ -31,6 +31,8 @@ sealed class HostMessage {
         return HostMsgNotification.fromJson(json);
       case 'telemetry':
         return HostMsgTelemetry.fromJson(json);
+      case 'system_status':
+        return HostMsgSystemStatus.fromJson(json);
       case 'transfer_ack':
         return HostMsgTransferAck.fromJson(json);
       case 'transfer_complete':
@@ -409,6 +411,50 @@ class HostMsgTelemetry extends HostMessage {
       'used_mem': usedMem,
       'total_mem': totalMem,
       'cpu_temp': cpuTemp,
+      'timestamp': timestamp,
+    });
+}
+
+class HostMsgSystemStatus extends HostMessage {
+  final bool wifiEnabled;
+  final bool bluetoothEnabled;
+  final bool isLocked;
+  final String? activeSinkName;
+  final double? volume;
+  final bool doheeEnabled;
+  final int timestamp;
+
+  HostMsgSystemStatus({
+    required this.wifiEnabled,
+    required this.bluetoothEnabled,
+    required this.isLocked,
+    this.activeSinkName,
+    this.volume,
+    required this.doheeEnabled,
+    required this.timestamp,
+  }) : super('system_status');
+
+  factory HostMsgSystemStatus.fromJson(Map<String, dynamic> json) {
+    return HostMsgSystemStatus(
+      wifiEnabled: json['wifi_enabled'] as bool? ?? false,
+      bluetoothEnabled: json['bluetooth_enabled'] as bool? ?? false,
+      isLocked: json['is_locked'] as bool? ?? false,
+      activeSinkName: json['active_sink_name'] as String?,
+      volume: (json['volume'] as num?)?.toDouble(),
+      doheeEnabled: json['dohee_enabled'] as bool? ?? false,
+      timestamp: (json['timestamp'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  @override
+  Map<String, dynamic> toJson() => super.toJson()
+    ..addAll({
+      'wifi_enabled': wifiEnabled,
+      'bluetooth_enabled': bluetoothEnabled,
+      'is_locked': isLocked,
+      'active_sink_name': activeSinkName,
+      'volume': volume,
+      'dohee_enabled': doheeEnabled,
       'timestamp': timestamp,
     });
 }

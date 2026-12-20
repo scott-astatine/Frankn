@@ -123,8 +123,6 @@ class _SyslogScreenState extends State<SyslogScreen> {
     );
   }
 
-
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -137,7 +135,7 @@ class _SyslogScreenState extends State<SyslogScreen> {
               floating: true,
               snap: true,
               pinned: false,
-              primary: false,
+              primary: true,
               backgroundColor: Colors.transparent,
               elevation: 0,
               automaticallyImplyLeading: false,
@@ -180,8 +178,6 @@ class _SyslogScreenState extends State<SyslogScreen> {
       ),
     );
   }
-
-
 
   Widget _buildHeader(AppLocalizations l10n) {
     return Padding(
@@ -254,6 +250,4 @@ class _SyslogScreenState extends State<SyslogScreen> {
       ),
     );
   }
-
-
 }

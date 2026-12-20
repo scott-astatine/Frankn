@@ -213,14 +213,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             color: Colors.white,
             fontWeight: FontWeight.bold,
           ),
-          decoration: const InputDecoration(
-            enabledBorder: UnderlineInputBorder(
-              borderSide: BorderSide(color: Colors.white10),
-            ),
-            focusedBorder: UnderlineInputBorder(
-              borderSide: BorderSide(color: AppColors.accentSecondary),
-            ),
-          ),
+          decoration: cyberDialogInputDecoration(labelText: l10n.renameHost),
         ),
         actions: [
           TextButton(
@@ -270,13 +263,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               fontWeight: FontWeight.bold,
               fontSize: 12,
             ),
-            decoration: const InputDecoration(
-              enabledBorder: UnderlineInputBorder(
-                borderSide: BorderSide(color: Colors.white10),
-              ),
-              focusedBorder: UnderlineInputBorder(
-                borderSide: BorderSide(color: AppColors.accentSecondary),
-              ),
+            decoration: cyberDialogInputDecoration(
+              labelText: l10n.signalingServer,
             ),
           ),
           actions: [

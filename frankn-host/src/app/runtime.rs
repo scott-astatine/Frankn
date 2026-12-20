@@ -211,6 +211,95 @@ impl HostRuntime {
             }
         });
 
+        // =============================================================================
+        // SYSTEM STATUS BROADCAST (Wi-Fi, Bluetooth, Lock, Active Audio Sink, Dohee)
+        // =============================================================================
+        let pm_status = Arc::clone(&self.peer_map);
+        let dohee_enabled = cfg!(feature = "dohee")
+            || self
+                .config
+                .llm_model_dir
+                .as_deref()
+                .is_some_and(|d| !d.trim().is_empty());
+        tokio::spawn(async move {
+            let mut last_sig = String::new();
+            let mut last_client_count = 0usize;
+
+            loop {
+                let auth_count = {
+                    let map = pm_status.lock().await;
+                    let mut count = 0usize;
+                    for conn in map.values() {
+                        let sess = conn.lock().await;
+                        if *sess.role.lock().await
+                            == crate::transport::webrtc::connection::PeerRole::AuthenticatedClient
+                        {
+                            count += 1;
+                        }
+                    }
+                    count
+                };
+
+                if auth_count == 0 {
+                    last_client_count = 0;
+                    tokio::time::sleep(Duration::from_secs(2)).await;
+                    continue;
+                }
+
+                #[cfg(target_os = "linux")]
+                let (wifi_enabled, bluetooth_enabled, is_locked) = (
+                    crate::platform::linux::network::get_wifi_status().await,
+                    crate::platform::linux::network::get_bluetooth_status().await,
+                    crate::platform::linux::systemctl::is_screen_locked().await,
+                );
+                #[cfg(not(target_os = "linux"))]
+                let (wifi_enabled, bluetooth_enabled, is_locked) = (false, false, false);
+
+                let (active_sink_name, volume) =
+                    crate::capabilities::media::get_default_sink_info().await;
+
+                let sig = format!(
+                    "{wifi_enabled}|{bluetooth_enabled}|{is_locked}|{}|{:.2}|{dohee_enabled}",
+                    active_sink_name.as_deref().unwrap_or(""),
+                    volume.unwrap_or(-1.0)
+                );
+
+                let force = auth_count > last_client_count;
+                last_client_count = auth_count;
+
+                if sig != last_sig || force {
+                    last_sig = sig;
+                    let msg = HostMessage::SystemStatus {
+                        wifi_enabled,
+                        bluetooth_enabled,
+                        is_locked,
+                        active_sink_name,
+                        volume,
+                        dohee_enabled,
+                        timestamp: get_timestamp(),
+                    };
+
+                    if let Ok(json) = serde_json::to_string(&msg) {
+                        let map = pm_status.lock().await;
+                        for conn in map.values() {
+                            let sess = conn.lock().await;
+                            if *sess.role.lock().await
+                                != crate::transport::webrtc::connection::PeerRole::AuthenticatedClient
+                            {
+                                continue;
+                            }
+                            let r_conn = sess.conn.lock().await;
+                            let _ = r_conn
+                                .send_message("frankn_cmd", &Bytes::from(json.clone()))
+                                .await;
+                        }
+                    }
+                }
+
+                tokio::time::sleep(Duration::from_secs(3)).await;
+            }
+        });
+
         // Instantiate SessionManager to run the signaling and session lifecycle
         let session_manager = Arc::new(SessionManager::new(
             Arc::clone(&self.config),

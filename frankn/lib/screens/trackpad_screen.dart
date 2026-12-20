@@ -39,6 +39,7 @@ class _TrackpadScreenState extends State<TrackpadScreen> {
   @override
   void initState() {
     super.initState();
+    enterFullscreenMode();
     _batchTimer = Timer.periodic(const Duration(milliseconds: 16), (_) {
       _flushMouseEvents();
       _flushScrollEvents();
@@ -75,6 +76,7 @@ class _TrackpadScreenState extends State<TrackpadScreen> {
 
   @override
   void dispose() {
+    exitFullscreenMode();
     _batchTimer?.cancel();
     _keyboardFocusNode.dispose();
     _inputController.dispose();
@@ -129,7 +131,9 @@ class _TrackpadScreenState extends State<TrackpadScreen> {
           if (_shift == ModState.locked) {
             _shift = ModState.off;
           } else {
-            _shift = (_shift == ModState.active) ? ModState.off : ModState.active;
+            _shift = (_shift == ModState.active)
+                ? ModState.off
+                : ModState.active;
           }
           _syncMod(42, _shift);
           break;
@@ -137,7 +141,9 @@ class _TrackpadScreenState extends State<TrackpadScreen> {
           if (_super == ModState.locked) {
             _super = ModState.off;
           } else {
-            _super = (_super == ModState.active) ? ModState.off : ModState.active;
+            _super = (_super == ModState.active)
+                ? ModState.off
+                : ModState.active;
           }
           _syncMod(125, _super);
           break;
@@ -312,45 +318,45 @@ class _TrackpadScreenState extends State<TrackpadScreen> {
             bottom: isKeyboardVisible
                 ? 100
                 : 0, // Space for the toolbar if keyboard is open
-              child: Listener(
-                onPointerDown: (e) {
-                  setState(() {
-                    if (_pointerCount == 0) _maxPointers = 0;
-                    _pointerCount++;
-                    if (_pointerCount > _maxPointers) {
-                      _maxPointers = _pointerCount;
-                    }
-                  });
-                },
-                onPointerUp: (e) {
-                  setState(() {
-                    _pointerCount--;
-                    if (_pointerCount < 0) _pointerCount = 0;
-                  });
-                },
-                onPointerMove: (e) {
+            child: Listener(
+              onPointerDown: (e) {
+                setState(() {
+                  if (_pointerCount == 0) _maxPointers = 0;
+                  _pointerCount++;
+                  if (_pointerCount > _maxPointers) {
+                    _maxPointers = _pointerCount;
+                  }
+                });
+              },
+              onPointerUp: (e) {
+                setState(() {
+                  _pointerCount--;
+                  if (_pointerCount < 0) _pointerCount = 0;
+                });
+              },
+              onPointerMove: (e) {
+                final sens = SettingsService().trackpadSensitivity;
+                if (_pointerCount <= 1) {
+                  _dx += e.delta.dx * sens;
+                  _dy += e.delta.dy * sens;
+                } else if (_pointerCount == 2) {
+                  _scrollX += e.delta.dx * sens;
+                  _scrollY += e.delta.dy * sens;
+                }
+              },
+              onPointerSignal: (e) {
+                if (e is PointerScrollEvent) {
                   final sens = SettingsService().trackpadSensitivity;
-                  if (_pointerCount <= 1) {
-                    _dx += e.delta.dx * sens;
-                    _dy += e.delta.dy * sens;
-                  } else if (_pointerCount == 2) {
-                    _scrollX += e.delta.dx * sens;
-                    _scrollY += e.delta.dy * sens;
-                  }
-                },
-                onPointerSignal: (e) {
-                  if (e is PointerScrollEvent) {
-                    final sens = SettingsService().trackpadSensitivity;
-                    _scrollX += e.scrollDelta.dx * sens;
-                    _scrollY += e.scrollDelta.dy * sens;
-                  }
-                },
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: _handleTap,
-                  onLongPressStart: _handleLongPressStart,
-                  onLongPressEnd: _handleLongPressEnd,
-                  child: Container(
+                  _scrollX += e.scrollDelta.dx * sens;
+                  _scrollY += e.scrollDelta.dy * sens;
+                }
+              },
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _handleTap,
+                onLongPressStart: _handleLongPressStart,
+                onLongPressEnd: _handleLongPressEnd,
+                child: Container(
                   color: Colors.transparent,
                   child: Center(
                     child: Icon(

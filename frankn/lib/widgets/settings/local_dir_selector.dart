@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:frankn/services/permission_service.dart';
 import 'package:frankn/utils/file_browser/file_browser_ui.dart';
 import 'package:frankn/utils/utils.dart';
+import 'package:frankn/widgets/cyber_alert_dialog.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// A premium cyberpunk-themed local file/directory selector modal running fully in Dart.
@@ -11,11 +12,7 @@ class LocalDirSelector extends StatefulWidget {
   final String? initialPath;
   final bool pickFiles; // true to pick a file, false to pick a directory
 
-  const LocalDirSelector({
-    super.key,
-    this.initialPath,
-    this.pickFiles = false,
-  });
+  const LocalDirSelector({super.key, this.initialPath, this.pickFiles = false});
 
   @override
   State<LocalDirSelector> createState() => _LocalDirSelectorState();
@@ -34,7 +31,9 @@ class _LocalDirSelectorState extends State<LocalDirSelector> {
     super.initState();
     // Default starting point: user-visible internal storage root on Android
     final initial = widget.initialPath;
-    if (initial != null && initial.isNotEmpty && Directory(initial).existsSync()) {
+    if (initial != null &&
+        initial.isNotEmpty &&
+        Directory(initial).existsSync()) {
       _currentPath = initial;
     } else {
       if (Platform.isAndroid) {
@@ -70,7 +69,8 @@ class _LocalDirSelectorState extends State<LocalDirSelector> {
 
       await for (final entity in dir.list(followLinks: false)) {
         final name = entity.path.split(Platform.pathSeparator).last;
-        if (!_showHidden && name.startsWith('.')) continue; // skip hidden files if showHidden is false
+        if (!_showHidden && name.startsWith('.'))
+          continue; // skip hidden files if showHidden is false
 
         if (entity is Directory) {
           tempDirs.add(entity);
@@ -123,7 +123,7 @@ class _LocalDirSelectorState extends State<LocalDirSelector> {
 
   void _navigateUp() {
     if (_currentPath == '/' || _currentPath == '') return;
-    
+
     // Check if we are at Windows drive roots
     if (Platform.isWindows && RegExp(r'^[a-zA-Z]:\\$').hasMatch(_currentPath)) {
       return;
@@ -138,41 +138,26 @@ class _LocalDirSelectorState extends State<LocalDirSelector> {
     final controller = TextEditingController();
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF0A0A0C),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.accentPrimary, width: 1.5),
-        ),
-        title: Text(
-          "INITIALIZE LOCAL DIRECTORY",
-          style: GoogleFonts.jetBrainsMono(
-            color: AppColors.accentPrimary,
-            fontWeight: FontWeight.w900,
-            fontSize: 13,
-            letterSpacing: 1,
-          ),
-        ),
+      builder: (context) => CyberAlertDialog(
+        title: "INITIALIZE LOCAL DIRECTORY",
+        icon: Icons.create_new_folder_outlined,
+        borderColor: AppColors.accentPrimary,
+        titleColor: AppColors.accentPrimary,
         content: TextField(
           controller: controller,
           style: GoogleFonts.jetBrainsMono(color: Colors.white, fontSize: 13),
-          decoration: InputDecoration(
-            hintText: "FOLDER_NAME",
-            hintStyle: GoogleFonts.jetBrainsMono(color: Colors.white24, fontSize: 11),
-            enabledBorder: const UnderlineInputBorder(
-              borderSide: BorderSide(color: Colors.white10),
-            ),
-            focusedBorder: const UnderlineInputBorder(
-              borderSide: BorderSide(color: AppColors.accentPrimary),
-            ),
-          ),
+          decoration: cyberDialogInputDecoration(hintText: "FOLDER_NAME"),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: Text(
               "ABORT",
-              style: GoogleFonts.jetBrainsMono(color: Colors.white38, fontSize: 11, fontWeight: FontWeight.bold),
+              style: GoogleFonts.jetBrainsMono(
+                color: Colors.white38,
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
           TextButton(
@@ -196,7 +181,10 @@ class _LocalDirSelectorState extends State<LocalDirSelector> {
                     SnackBar(
                       content: Text(
                         "⚡ DIRECTORY CREATION FAILED: $e",
-                        style: const TextStyle(color: AppColors.accentError, fontWeight: FontWeight.bold),
+                        style: const TextStyle(
+                          color: AppColors.accentError,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       backgroundColor: AppColors.background,
                     ),
@@ -207,7 +195,11 @@ class _LocalDirSelectorState extends State<LocalDirSelector> {
             },
             child: Text(
               "CREATE",
-              style: GoogleFonts.jetBrainsMono(color: AppColors.accentPrimary, fontSize: 11, fontWeight: FontWeight.bold),
+              style: GoogleFonts.jetBrainsMono(
+                color: AppColors.accentPrimary,
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
         ],
@@ -217,14 +209,18 @@ class _LocalDirSelectorState extends State<LocalDirSelector> {
 
   @override
   Widget build(BuildContext context) {
-    final titleLabel = widget.pickFiles ? "SELECT_LOCAL_FILE" : "SELECT_LOCAL_DIRECTORY";
+    final titleLabel = widget.pickFiles
+        ? "SELECT_LOCAL_FILE"
+        : "SELECT_LOCAL_DIRECTORY";
 
     return Container(
       height: MediaQuery.of(context).size.height * 0.8,
       decoration: const BoxDecoration(
         color: AppColors.background,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border(top: BorderSide(color: AppColors.accentPrimary, width: 1.5)),
+        border: Border(
+          top: BorderSide(color: AppColors.accentPrimary, width: 1.5),
+        ),
       ),
       child: SafeArea(
         child: Column(
@@ -247,7 +243,9 @@ class _LocalDirSelectorState extends State<LocalDirSelector> {
               child: Row(
                 children: [
                   Icon(
-                    widget.pickFiles ? Icons.insert_drive_file_outlined : Icons.folder_open_outlined,
+                    widget.pickFiles
+                        ? Icons.insert_drive_file_outlined
+                        : Icons.folder_open_outlined,
                     color: AppColors.accentPrimary,
                     size: 20,
                   ),
@@ -265,7 +263,9 @@ class _LocalDirSelectorState extends State<LocalDirSelector> {
                   ),
                   IconButton(
                     icon: Icon(
-                      _showHidden ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                      _showHidden
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
                       color: AppColors.accentWarning,
                       size: 20,
                     ),
@@ -275,20 +275,34 @@ class _LocalDirSelectorState extends State<LocalDirSelector> {
                       });
                       _loadDirectory(_currentPath);
                     },
-                    tooltip: _showHidden ? "Hide Hidden Files" : "Show Hidden Files",
+                    tooltip: _showHidden
+                        ? "Hide Hidden Files"
+                        : "Show Hidden Files",
                   ),
                   IconButton(
-                    icon: const Icon(Icons.create_new_folder_outlined, color: AppColors.accentPrimary, size: 20),
+                    icon: const Icon(
+                      Icons.create_new_folder_outlined,
+                      color: AppColors.accentPrimary,
+                      size: 20,
+                    ),
                     onPressed: _createNewFolder,
                     tooltip: "Create Directory",
                   ),
                   IconButton(
-                    icon: const Icon(Icons.drive_file_move_rtl, color: Colors.white38, size: 20),
+                    icon: const Icon(
+                      Icons.drive_file_move_rtl,
+                      color: Colors.white38,
+                      size: 20,
+                    ),
                     onPressed: _navigateUp,
                     tooltip: "Parent Directory",
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, color: Colors.white38, size: 20),
+                    icon: const Icon(
+                      Icons.close,
+                      color: Colors.white38,
+                      size: 20,
+                    ),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -318,8 +332,8 @@ class _LocalDirSelectorState extends State<LocalDirSelector> {
               child: _errorMessage != null
                   ? _buildErrorState()
                   : (_subDirs.isEmpty && _files.isEmpty)
-                      ? _buildEmptyState()
-                      : _buildListView(),
+                  ? _buildEmptyState()
+                  : _buildListView(),
             ),
 
             // Directory Selection Action Button
@@ -333,11 +347,18 @@ class _LocalDirSelectorState extends State<LocalDirSelector> {
                       Navigator.pop(context, _currentPath);
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.accentPrimary.withValues(alpha: 0.1),
+                      backgroundColor: AppColors.accentPrimary.withValues(
+                        alpha: 0.1,
+                      ),
                       foregroundColor: AppColors.accentPrimary,
-                      side: const BorderSide(color: AppColors.accentPrimary, width: 1.5),
+                      side: const BorderSide(
+                        color: AppColors.accentPrimary,
+                        width: 1.5,
+                      ),
                       padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                       elevation: 0,
                     ),
                     icon: const Icon(Icons.check_circle_outline, size: 18),
@@ -360,7 +381,8 @@ class _LocalDirSelectorState extends State<LocalDirSelector> {
 
   Widget _buildListView() {
     final showParentItem = _currentPath != '/' && _currentPath != '';
-    final listCount = _subDirs.length + _files.length + (showParentItem ? 1 : 0);
+    final listCount =
+        _subDirs.length + _files.length + (showParentItem ? 1 : 0);
 
     return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -372,7 +394,11 @@ class _LocalDirSelectorState extends State<LocalDirSelector> {
         if (showParentItem) {
           if (listIndex == 0) {
             return ListTile(
-              leading: const Icon(Icons.subdirectory_arrow_left_rounded, color: AppColors.accentSecondary, size: 18),
+              leading: const Icon(
+                Icons.subdirectory_arrow_left_rounded,
+                color: AppColors.accentSecondary,
+                size: 18,
+              ),
               title: Text(
                 "..",
                 style: GoogleFonts.jetBrainsMono(
@@ -383,7 +409,10 @@ class _LocalDirSelectorState extends State<LocalDirSelector> {
               ),
               subtitle: Text(
                 "PARENT_DIRECTORY",
-                style: GoogleFonts.jetBrainsMono(color: Colors.white10, fontSize: 9),
+                style: GoogleFonts.jetBrainsMono(
+                  color: Colors.white10,
+                  fontSize: 9,
+                ),
               ),
               onTap: _navigateUp,
             );
@@ -396,7 +425,11 @@ class _LocalDirSelectorState extends State<LocalDirSelector> {
           final dir = _subDirs[listIndex];
           final dirName = dir.path.split(Platform.pathSeparator).last;
           return ListTile(
-            leading: const Icon(Icons.folder_outlined, color: AppColors.accentWarning, size: 20),
+            leading: const Icon(
+              Icons.folder_outlined,
+              color: AppColors.accentWarning,
+              size: 20,
+            ),
             title: Text(
               dirName,
               style: GoogleFonts.jetBrainsMono(
@@ -432,7 +465,10 @@ class _LocalDirSelectorState extends State<LocalDirSelector> {
           ),
           trailing: Text(
             sizeStr,
-            style: GoogleFonts.jetBrainsMono(color: Colors.white24, fontSize: 10),
+            style: GoogleFonts.jetBrainsMono(
+              color: Colors.white24,
+              fontSize: 10,
+            ),
           ),
           onTap: () {
             // Pick file and return file path
@@ -473,14 +509,19 @@ class _LocalDirSelectorState extends State<LocalDirSelector> {
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: InkWell(
-          onTap: _errorMessage!.startsWith("ACCESS DENIED") ? _handlePermissionRequest : null,
+          onTap: _errorMessage!.startsWith("ACCESS DENIED")
+              ? _handlePermissionRequest
+              : null,
           borderRadius: BorderRadius.circular(16),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
             decoration: BoxDecoration(
               color: AppColors.accentError.withValues(alpha: 0.05),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.accentError.withValues(alpha: 0.3), width: 1.5),
+              border: Border.all(
+                color: AppColors.accentError.withValues(alpha: 0.3),
+                width: 1.5,
+              ),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,

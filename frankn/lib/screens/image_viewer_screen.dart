@@ -38,6 +38,7 @@ class _ImageViewerScreenState extends State<ImageViewerScreen>
   @override
   void initState() {
     super.initState();
+    enterFullscreenMode();
     setupTransferListener();
 
     // Listen for the specific completion of this file in the background
@@ -79,13 +80,15 @@ class _ImageViewerScreenState extends State<ImageViewerScreen>
 
   @override
   void dispose() {
+    exitFullscreenMode();
     _transferSub?.cancel();
     if (!_isInitialized && _activeDownloadId != null) {
-      client.sendIntent(
-        IsolateAction.cancelTransfer,
-        {'id': _activeDownloadId},
+      client.sendIntent(IsolateAction.cancelTransfer, {
+        'id': _activeDownloadId,
+      });
+      client.log(
+        "IMAGE VIEWER: Cancelled background download for $_activeDownloadId due to exit",
       );
-      client.log("IMAGE VIEWER: Cancelled background download for $_activeDownloadId due to exit");
     }
     super.dispose();
   }
@@ -174,7 +177,11 @@ class _ImageViewerScreenState extends State<ImageViewerScreen>
           IconButton(
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(),
-            icon: const Icon(Icons.share, color: AppColors.accentPrimary, size: 16),
+            icon: const Icon(
+              Icons.share,
+              color: AppColors.accentPrimary,
+              size: 16,
+            ),
             onPressed: () {
               if (_imageFile != null) {
                 SharePlus.instance.share(
@@ -187,7 +194,11 @@ class _ImageViewerScreenState extends State<ImageViewerScreen>
             },
           ),
           const SizedBox(width: 12),
-          const Icon(Icons.image_outlined, color: AppColors.accentPrimary, size: 16),
+          const Icon(
+            Icons.image_outlined,
+            color: AppColors.accentPrimary,
+            size: 16,
+          ),
         ],
       ),
     );

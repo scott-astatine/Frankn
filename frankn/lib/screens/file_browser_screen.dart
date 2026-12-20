@@ -41,7 +41,7 @@ class _FileBrowserScreenState extends State<FileBrowserScreen>
               floating: true,
               snap: true,
               pinned: false,
-              primary: false,
+              primary: true,
               backgroundColor: Colors.transparent,
               elevation: 0,
               automaticallyImplyLeading: false,
@@ -58,7 +58,8 @@ class _FileBrowserScreenState extends State<FileBrowserScreen>
                       currentPath: _browserState.currentPath,
                       isGridView: _isGridView,
                       selectedCount: _browserState.selectedPaths.length,
-                      onToggleView: () => setState(() => _isGridView = !_isGridView),
+                      onToggleView: () =>
+                          setState(() => _isGridView = !_isGridView),
                       onSearch: () => _browserState.setIsSearching(true),
                       onNavigateUp: () => _browserState.navigateUp(),
                       onClearSelection: () => _browserState.clearSelection(),
@@ -66,7 +67,8 @@ class _FileBrowserScreenState extends State<FileBrowserScreen>
                       onDownloadSelected: _handleBulkDownload,
                       isSearching: _browserState.isSearching,
                       searchController: _browserState.searchController,
-                      onSearchChanged: (val) => _browserState.setSearchQuery(val),
+                      onSearchChanged: (val) =>
+                          _browserState.setSearchQuery(val),
                       onExitSearch: () => _browserState.exitSearch(),
                       showHidden: _browserState.showHidden,
                       onToggleShowHidden: () {
@@ -74,9 +76,12 @@ class _FileBrowserScreenState extends State<FileBrowserScreen>
                       },
                       onUpload: () => uploadFile(_browserState.currentPath),
                       onSort: (val) {
-                        if (val == "name") _browserState.setSortBy(SortOption.name);
-                        if (val == "size") _browserState.setSortBy(SortOption.size);
-                        if (val == "modified") _browserState.setSortBy(SortOption.modified);
+                        if (val == "name")
+                          _browserState.setSortBy(SortOption.name);
+                        if (val == "size")
+                          _browserState.setSortBy(SortOption.size);
+                        if (val == "modified")
+                          _browserState.setSortBy(SortOption.modified);
                       },
                     ),
                     FileBrowserAppBar.buildBreadcrumbs(
