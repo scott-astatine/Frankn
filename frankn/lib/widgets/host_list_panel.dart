@@ -45,6 +45,7 @@ class _HostListPanelState extends State<HostListPanel> {
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.client.requestHostList();
+      widget.client.subscribeHosts();
     });
   }
 

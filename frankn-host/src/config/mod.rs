@@ -93,7 +93,6 @@ pub struct HostConfig {
     pub password_hash: String,
     #[serde(default)]
     pub salt: String,
-    /// RFC 9807 Host setup and password file. Missing means local migration is required.
     #[serde(default)]
     pub opaque_auth: Option<frankn_opaque::OpaqueEnrollment>,
     pub signaling_url: String,

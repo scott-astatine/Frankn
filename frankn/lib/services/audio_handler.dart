@@ -17,7 +17,7 @@ Future<void> initAudioService() async {
       return _franknAudioHandler!;
     },
     config: AudioServiceConfig(
-      androidNotificationChannelId: 'com.astatine.frankn.channel.audio',
+      androidNotificationChannelId: 'xyz.scottastatine.frankn.channel.audio',
       androidNotificationChannelName: 'Frankn Media',
       androidNotificationOngoing: true,
       androidNotificationIcon: 'drawable/ic_notification',

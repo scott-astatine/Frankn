@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui';
 
-import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
@@ -35,7 +34,6 @@ class FranknTaskHandler extends TaskHandler {
   @override
   void onNotificationButtonPressed(String id) {
     if (id == 'disconnect') {
-      RtcClient().sendDcMsg(const DcMsgDisconnect());
       RtcClient().disconnectFromHost();
     }
   }
@@ -49,7 +47,6 @@ class FranknTaskHandler extends TaskHandler {
   void onReceiveData(Object data) {
     if (data is String) {
       if (data == 'disconnect_intent') {
-        RtcClient().sendDcMsg(const DcMsgDisconnect());
         RtcClient().disconnectFromHost();
         return;
       }
@@ -91,7 +88,10 @@ class FranknTaskHandler extends TaskHandler {
           ? SettingsService().savedHosts.first['name']
           : null;
 
-      await NotificationService().initialize(requestPermissions: false);
+      await NotificationService().initialize(
+        requestPermissions: false,
+        registerActionPort: false,
+      );
 
       print("Background Isolate: SERVICES_READY");
 
@@ -474,7 +474,7 @@ class FranknTaskHandler extends TaskHandler {
       if (file.existsSync()) {
         final size = file.lengthSync();
         NotificationService().showProgressNotification(
-          id.hashCode.abs() % 100000,
+          NotificationService.uploadId(id),
           "⇧ [UPLD_RUN] // 0.0% Completed [□□□□□□□□□□]",
           "⇄ 0 B/s  |  ⧗ Calculating...  |  ⛃ 0 B / ${FileUtils.formatSize(size)}",
           0.0,
@@ -552,7 +552,7 @@ class FranknTaskHandler extends TaskHandler {
                         "${FileUtils.formatSize(bytesTransferred)} / ${FileUtils.formatSize(totalBytes)}";
 
                     NotificationService().showProgressNotification(
-                      id.hashCode.abs() % 100000,
+                      NotificationService.uploadId(id),
                       "⇧ [UPLD_RUN] // ${(progress * 100).toStringAsFixed(1)}%",
                       "⇄ $speedStr  |  ⧗ $etaStr  |  ⛃ $sizeInfo",
                       progress * 100,
@@ -579,18 +579,9 @@ class FranknTaskHandler extends TaskHandler {
           _broadcastToMain(okMsg);
 
           if (showNotif) {
-            NotificationService().dismiss(id.hashCode.abs() % 100000);
-            AwesomeNotifications().createNotification(
-              content: NotificationContent(
-                id: id.hashCode.abs() % 100000,
-                channelKey: 'frankn_host_alerts',
-                title: "◈ [UPLD_DONE] // $fileName",
-                body: "'$fileName' uploaded successfully.",
-                notificationLayout: NotificationLayout.Default,
-                category: NotificationCategory.Status,
-                color: AppColors.accentSuccess,
-                backgroundColor: AppColors.surfaceSecondary,
-              ),
+            NotificationService().showUploadComplete(
+              NotificationService.uploadId(id),
+              fileName,
             );
           }
         })
@@ -611,18 +602,10 @@ class FranknTaskHandler extends TaskHandler {
           _broadcastToMain(failMsg);
 
           if (showNotif) {
-            NotificationService().dismiss(id.hashCode.abs() % 100000);
-            AwesomeNotifications().createNotification(
-              content: NotificationContent(
-                id: id.hashCode.abs() % 100000,
-                channelKey: 'frankn_host_alerts',
-                title: "⚠ [UPLD_ERR] // $fileName",
-                body: "'$fileName' failed to upload.",
-                notificationLayout: NotificationLayout.Default,
-                category: NotificationCategory.Status,
-                color: AppColors.accentError,
-                backgroundColor: AppColors.surfaceSecondary,
-              ),
+            NotificationService().showUploadComplete(
+              NotificationService.uploadId(id),
+              fileName,
+              isFailed: true,
             );
           }
         });

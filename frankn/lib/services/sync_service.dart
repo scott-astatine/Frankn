@@ -411,7 +411,7 @@ class SyncService {
     int completedBytes = 0;
     int activeFileBytesTransferred = 0;
     final folderName = pair.localPath.split('/').last;
-    final syncNotificationId = pair.localPath.hashCode.abs() % 10000;
+    final syncNotificationId = NotificationService.syncId(pair.localPath);
 
     _isSyncCancelled = false;
     _cancelledSyncPairs.remove(pair.localPath);

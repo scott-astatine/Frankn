@@ -30,7 +30,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'package:uuid/uuid.dart';
-import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:cryptography/cryptography.dart' as crypto_pkg;
 
 import 'package:frankn/main.dart';
@@ -131,13 +130,21 @@ abstract class RtcClientBase {
   void handleHostMessage(dynamic rawData);
 
   /// Starts the Android foreground service with a persistent notification.
-  Future<void> startBackgroundService({String title, String text});
+  Future<void> startBackgroundService({
+    String title,
+    String text,
+    bool showDisconnectButton,
+  });
 
   /// Stops the Android foreground service.
   Future<void> stopBackgroundService();
 
   /// Updates the foreground service notification content.
-  Future<void> updateBackgroundService({String? title, String? text});
+  Future<void> updateBackgroundService({
+    String? title,
+    String? text,
+    bool showDisconnectButton,
+  });
 
   /// Maps transfer IDs to their final destination directories.
   Map<String, String> get downloadTargetDirs;

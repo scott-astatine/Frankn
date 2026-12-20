@@ -266,9 +266,14 @@ mixin RtcSignaling on RtcClientBase {
   Future<void> startBackgroundService({
     String title = 'Frankn Active',
     String text = 'Secure Link Established',
+    bool showDisconnectButton = false,
   }) async {
     if (await FlutterForegroundTask.isRunningService) {
-      updateBackgroundService(title: title, text: text);
+      await updateBackgroundService(
+        title: title,
+        text: text,
+        showDisconnectButton: showDisconnectButton,
+      );
       return;
     }
 
@@ -300,13 +305,15 @@ mixin RtcSignaling on RtcClientBase {
         metaDataName: 'com.pravera.flutter_foreground_task.NOTIFICATION_ICON',
         backgroundColor: AppColors.accentPrimary,
       ),
-      notificationButtons: [
-        const NotificationButton(
-          id: 'disconnect',
-          text: '🛑 DISCONNECT',
-          textColor: AppColors.accentError,
-        ),
-      ],
+      notificationButtons: showDisconnectButton
+          ? [
+              const NotificationButton(
+                id: 'disconnect',
+                text: '🛑 DISCONNECT',
+                textColor: AppColors.accentError,
+              ),
+            ]
+          : const [],
       callback: startCallback,
     );
   }
@@ -319,18 +326,24 @@ mixin RtcSignaling on RtcClientBase {
   }
 
   @override
-  Future<void> updateBackgroundService({String? title, String? text}) async {
+  Future<void> updateBackgroundService({
+    String? title,
+    String? text,
+    bool showDisconnectButton = false,
+  }) async {
     if (await FlutterForegroundTask.isRunningService) {
       FlutterForegroundTask.updateService(
         notificationTitle: title,
         notificationText: text,
-        notificationButtons: [
-          const NotificationButton(
-            id: 'disconnect',
-            text: '🛑 DISCONNECT',
-            textColor: AppColors.accentError,
-          ),
-        ],
+        notificationButtons: showDisconnectButton
+            ? [
+                const NotificationButton(
+                  id: 'disconnect',
+                  text: '🛑 DISCONNECT',
+                  textColor: AppColors.accentError,
+                ),
+              ]
+            : const [],
       );
     }
   }
@@ -530,19 +543,23 @@ mixin RtcSignaling on RtcClientBase {
   @override
   void subscribeToSavedHosts() {
     final client = this as RtcClient;
-    if (client.sigState == SignalConnectionState.connected) {
-      SettingsService().reload().then((_) {
-        final savedHosts = SettingsService().savedHosts;
-        if (savedHosts.isNotEmpty) {
-          final hostIds = savedHosts.map((h) => h['id']!).toList();
-          log("Subscribing to presence status for saved hosts: $hostIds");
-          _sendToSignaling(SignalingMessage.SubscribeHosts, {
-            'host_ids': hostIds,
-            'timestamp': DateTime.now().millisecondsSinceEpoch,
-          });
-        }
-      });
+    if (client.sigState != SignalConnectionState.connected) {
+      return;
     }
+    SettingsService().reload().then((_) {
+      if (client.sigState != SignalConnectionState.connected) {
+        return;
+      }
+      final savedHosts = SettingsService().savedHosts;
+      if (savedHosts.isNotEmpty) {
+        final hostIds = savedHosts.map((h) => h['id']!).toList();
+        log("Subscribing to presence status for saved hosts: $hostIds");
+        _sendToSignaling(SignalingMessage.SubscribeHosts, {
+          'host_ids': hostIds,
+          'timestamp': DateTime.now().millisecondsSinceEpoch,
+        });
+      }
+    });
   }
 
   /// Updates the signaling connection state and notifies listeners.

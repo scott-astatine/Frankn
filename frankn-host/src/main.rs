@@ -36,6 +36,7 @@ enum Commands {
     /// Display pairing ID and QR code
     Pair,
     /// Run as a separate Dohee worker process (stdio IPC)
+    #[cfg(feature = "dohee")]
     DoheeWorker {
         #[arg(long)]
         model: String,
@@ -87,6 +88,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             println!("\nKeep this ID secure.\n");
             Ok(())
         }
+        #[cfg(feature = "dohee")]
         Some(Commands::DoheeWorker { model }) => {
             crate::capabilities::inference::engine::run_dohee_worker(&model).await;
             Ok(())

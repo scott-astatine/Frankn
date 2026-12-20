@@ -41,6 +41,11 @@ mixin RtcConnection on RtcClientBase {
         return;
       }
 
+      if (client.isIntentionalDisconnect) {
+        log("[NETWORK] Ignoring network change reconnect because user disconnected manually.");
+        return;
+      }
+
       final targetHostId = client.currentHostId ?? client.lastConnectedHostId;
 
       log("[NETWORK] Internet connectivity verified after interface change. Target Host: $targetHostId");
@@ -183,6 +188,7 @@ mixin RtcConnection on RtcClientBase {
       startBackgroundService(
         title: "☁️ $hostName",
         text: '⚡ Connected to Host',
+        showDisconnectButton: true,
       );
     } else if (newState == HostConnectionState.connecting ||
         newState == HostConnectionState.signaling ||
@@ -194,6 +200,7 @@ mixin RtcConnection on RtcClientBase {
         updateBackgroundService(
           title: "☁️ [RECONNECTING] // $hostName",
           text: '⚡ Connection unstable. Retrying...',
+          showDisconnectButton: true,
         );
       }
     } else if (newState == HostConnectionState.disconnected ||
@@ -203,11 +210,13 @@ mixin RtcConnection on RtcClientBase {
         updateBackgroundService(
           title: "Frankn Active",
           text: '⚡ Neural Link Standby // Signaling Online',
+          showDisconnectButton: false,
         );
       } else {
         updateBackgroundService(
           title: "☁️ [RECONNECTING] // $hostName",
           text: '⚡ Connection unstable. Retrying...',
+          showDisconnectButton: true,
         );
       }
     }
@@ -468,6 +477,7 @@ mixin RtcConnection on RtcClientBase {
             break;
           case RTCDataChannelState.RTCDataChannelClosed:
           case RTCDataChannelState.RTCDataChannelClosing:
+            if (isIntentionalDisconnect) return;
             log(
               "[RTC] [G$attemptGen] [${attempt.elapsedMs}] DC [frankn_cmd] Severed.",
             );
@@ -497,6 +507,7 @@ mixin RtcConnection on RtcClientBase {
             break;
           case RTCPeerConnectionState.RTCPeerConnectionStateClosed:
           case RTCPeerConnectionState.RTCPeerConnectionStateFailed:
+            if (isIntentionalDisconnect) return;
             log(
               "[RTC] [G$attemptGen] [${attempt.elapsedMs}] Neural Link Severed (PC State: $ps).",
             );
@@ -589,11 +600,48 @@ mixin RtcConnection on RtcClientBase {
   /// Gracefully disconnects from the host and prevents automatic reconnection.
   @override
   void disconnectFromHost() {
+    final client = this as RtcClient;
+    final wasAuthenticated =
+        client.currentHostState == HostConnectionState.authenticated;
+
+    // Mark intentional FIRST so any close/failure callbacks from Host or PC
+    // never enter the automatic reconnect path.
     isIntentionalDisconnect = true;
-    _transitionTo(
-      HostConnectionState.disconnected,
-      "Intentional disconnect requested",
-    );
+    firstDisconnectTime = null;
+    client.lastConnectedHostId = null;
+
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+
+    if (wasAuthenticated) {
+      try {
+        (this as RtcCommands).sendDcMsg(const DcMsgDisconnect());
+      } catch (_) {}
+      _transitionTo(
+        HostConnectionState.disconnecting,
+        "Intentional disconnect requested",
+      );
+    }
+
+    if (client.currentHostState != HostConnectionState.disconnected) {
+      _transitionTo(
+        HostConnectionState.disconnected,
+        "Intentional disconnect requested",
+      );
+    } else {
+      // Ensure timers, stale attempts, and standby notification are clean even
+      // when already disconnected (e.g. during reconnect or repeated clicks).
+      _clearHostConnections();
+      client.currentHostId = null;
+      client.currentHostName = null;
+      updateBackgroundService(
+        title: "Frankn Active",
+        text: '⚡ Neural Link Standby // Signaling Online',
+        showDisconnectButton: false,
+      );
+    }
+
+    client.subscribeToSavedHosts();
   }
 
   /// Completely cleans up all WebRTC connections and resources.

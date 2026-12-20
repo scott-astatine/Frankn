@@ -236,7 +236,7 @@ mixin RtcMessageHandler on RtcClientBase {
           final String speedStr = "${FileUtils.formatSize(speed.toInt())}/s";
 
           NotificationService().showProgressNotification(
-            id.hashCode.abs() % 100000,
+            NotificationService.downloadId(id),
             "⇩ [DNLD_RUN] // ${(progress * 100).toStringAsFixed(1)}%",
             "⇄ $speedStr | $etaStr | ⛃ ${FileUtils.formatSize(currentTotal)} / ${FileUtils.formatSize(totalSize)}",
             progress * 100,
@@ -249,7 +249,7 @@ mixin RtcMessageHandler on RtcClientBase {
 
   void _handleDownloadEnd(HostMsgDownloadEnd msg) async {
     final transferId = msg.id;
-    AwesomeNotifications().dismiss(transferId.hashCode.abs() % 100000);
+    NotificationService().dismiss(NotificationService.downloadId(transferId));
 
     final sink = _activeSinks.remove(transferId);
     final tempPath = _tempPaths.remove(transferId);
@@ -299,7 +299,7 @@ mixin RtcMessageHandler on RtcClientBase {
           "FS ERROR: Hash mismatch for $fileName (Got: $digest, Expected: $expectedHash)",
         );
         NotificationService().showDownloadComplete(
-          transferId.hashCode.abs() % 100000,
+          NotificationService.downloadId(transferId),
           fileName,
           tempPath,
           isFailed: true,
@@ -328,7 +328,7 @@ mixin RtcMessageHandler on RtcClientBase {
 
     if (_showNotificationMap.remove(transferId) ?? true) {
       NotificationService().showDownloadComplete(
-        transferId.hashCode.abs() % 100000,
+        NotificationService.downloadId(transferId),
         fileName,
         finalPath,
       );
@@ -384,7 +384,7 @@ mixin RtcMessageHandler on RtcClientBase {
       final String sizeInfo =
           "${FileUtils.formatSize(_receivedSizes[transferId] ?? 0)} / ${FileUtils.formatSize(_totalSizes[transferId] ?? 0)}";
       NotificationService().showProgressNotification(
-        transferId.hashCode.abs() % 100000,
+        NotificationService.downloadId(transferId),
         "⇩ [DNLD_RUN] // 0.0% Completed [□□□□□□□□□□]",
         "⇄ 0 B/s  |  ⧗ Calculating...  |  ⛃ $sizeInfo",
         0.0,
@@ -706,7 +706,7 @@ mixin RtcMessageHandler on RtcClientBase {
       } catch (e) {
         log("Error closing leaked IOSink for transfer ${entry.key}: $e");
       }
-      AwesomeNotifications().dismiss(entry.key.hashCode.abs() % 100000);
+      NotificationService().dismiss(NotificationService.downloadId(entry.key));
     }
     _activeSinks.clear();
     _totalSizes.clear();

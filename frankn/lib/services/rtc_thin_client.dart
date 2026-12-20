@@ -238,6 +238,7 @@ class RtcThinClient {
         currentHostName = msg.payload['host_name'];
         if (msg.payload['online_hosts'] != null) {
           onlineHostIds = Set<String>.from(msg.payload['online_hosts']);
+          _peerStatusController.add({'type': 'refresh'});
         }
         if (msg.payload['current_hosts'] != null) {
           currentHosts = List<dynamic>.from(msg.payload['current_hosts']);

@@ -352,9 +352,13 @@ impl RTCConn {
     pub async fn close(&self) -> Result<(), Box<dyn std::error::Error>> {
         log!("Closing RTCConnection and all data channels");
 
-        // Close all data channels
-        let mut channels = self.data_channels.lock().await;
-        for (label, dc) in channels.drain() {
+        // Drain data channels and release the mutex BEFORE awaiting close()
+        // so concurrent senders/callbacks cannot deadlock on data_channels.
+        let channels: Vec<(String, Arc<RTCDataChannel>)> = {
+            let mut map = self.data_channels.lock().await;
+            map.drain().collect()
+        };
+        for (label, dc) in channels {
             log!("Closing data channel: {}", label);
             let _ = dc.close().await;
         }

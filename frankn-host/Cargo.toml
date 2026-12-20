@@ -3,6 +3,13 @@ name = "frankn-host"
 version = "0.1.0"
 edition = "2024"
 
+[features]
+# Preserve the existing desktop build by default. Small ARM targets can omit
+# both the Dohee runtime and its CUDA backend with `--no-default-features`.
+default = ["dohee-cuda"]
+dohee = ["dep:dohee-engine"]
+dohee-cuda = ["dohee", "dohee-engine/cuda"]
+
 [dependencies]
 serde_json = "1.0"
 tokio-tungstenite = { version = "0.28", features = ["rustls-tls-webpki-roots"] }
@@ -45,4 +52,4 @@ notify = "6.1.1"
 walkdir = "2.5.0"
 subtle = "2.5"
 frankn-opaque = { path = "../frankn-opaque" }
-dohee-engine = { path = "/home/scott/Projects/agi/dohee/crates/dohee-engine", features = ["cuda"] }
+dohee-engine = { git = "https://github.com/scott-astatine/dohee.git", rev = "a047bc8076eb9062c156e62902d0fa782cb3d727", package = "dohee-engine", optional = true }

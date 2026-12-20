@@ -40,3 +40,6 @@ ldocs/
 # Graphify
 graphify-out/
 demo*
+
+# Separate docs repository
+frankn-docs/

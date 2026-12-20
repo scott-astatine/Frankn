@@ -1245,6 +1245,7 @@ dependencies = [
 [[package]]
 name = "dohee-config"
 version = "0.1.0"
+source = "git+https://github.com/scott-astatine/dohee.git?rev=a047bc8076eb9062c156e62902d0fa782cb3d727#a047bc8076eb9062c156e62902d0fa782cb3d727"
 dependencies = [
  "anyhow",
  "serde",
@@ -1255,6 +1256,7 @@ dependencies = [
 [[package]]
 name = "dohee-context"
 version = "0.1.0"
+source = "git+https://github.com/scott-astatine/dohee.git?rev=a047bc8076eb9062c156e62902d0fa782cb3d727#a047bc8076eb9062c156e62902d0fa782cb3d727"
 dependencies = [
  "anyhow",
  "dohee-infer",
@@ -1268,6 +1270,7 @@ dependencies = [
 [[package]]
 name = "dohee-core"
 version = "0.1.0"
+source = "git+https://github.com/scott-astatine/dohee.git?rev=a047bc8076eb9062c156e62902d0fa782cb3d727#a047bc8076eb9062c156e62902d0fa782cb3d727"
 dependencies = [
  "anyhow",
  "dohee-context",
@@ -1286,6 +1289,7 @@ dependencies = [
 [[package]]
 name = "dohee-engine"
 version = "0.1.0"
+source = "git+https://github.com/scott-astatine/dohee.git?rev=a047bc8076eb9062c156e62902d0fa782cb3d727#a047bc8076eb9062c156e62902d0fa782cb3d727"
 dependencies = [
  "dohee-config",
  "dohee-context",
@@ -1304,6 +1308,7 @@ dependencies = [
 [[package]]
 name = "dohee-infer"
 version = "0.1.0"
+source = "git+https://github.com/scott-astatine/dohee.git?rev=a047bc8076eb9062c156e62902d0fa782cb3d727#a047bc8076eb9062c156e62902d0fa782cb3d727"
 dependencies = [
  "anyhow",
  "encoding_rs",
@@ -1317,6 +1322,7 @@ dependencies = [
 [[package]]
 name = "dohee-prompt"
 version = "0.1.0"
+source = "git+https://github.com/scott-astatine/dohee.git?rev=a047bc8076eb9062c156e62902d0fa782cb3d727#a047bc8076eb9062c156e62902d0fa782cb3d727"
 dependencies = [
  "anyhow",
  "minijinja",
@@ -1328,6 +1334,7 @@ dependencies = [
 [[package]]
 name = "dohee-sandbox"
 version = "0.1.0"
+source = "git+https://github.com/scott-astatine/dohee.git?rev=a047bc8076eb9062c156e62902d0fa782cb3d727#a047bc8076eb9062c156e62902d0fa782cb3d727"
 dependencies = [
  "anyhow",
  "landlock",
@@ -1339,6 +1346,7 @@ dependencies = [
 [[package]]
 name = "dohee-store"
 version = "0.1.0"
+source = "git+https://github.com/scott-astatine/dohee.git?rev=a047bc8076eb9062c156e62902d0fa782cb3d727#a047bc8076eb9062c156e62902d0fa782cb3d727"
 dependencies = [
  "anyhow",
  "dohee-context",
@@ -1352,6 +1360,7 @@ dependencies = [
 [[package]]
 name = "dohee-tools"
 version = "0.1.0"
+source = "git+https://github.com/scott-astatine/dohee.git?rev=a047bc8076eb9062c156e62902d0fa782cb3d727#a047bc8076eb9062c156e62902d0fa782cb3d727"
 dependencies = [
  "anyhow",
  "async-trait",

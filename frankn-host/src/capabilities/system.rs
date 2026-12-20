@@ -125,9 +125,12 @@ pub async fn restart_host(ctx: &CommandContext) {
 }
 
 pub async fn disconnect(ctx: &CommandContext) {
-    let sess = ctx.session.lock().await;
-    let _ = sess.close().await;
     let _ = ctx.reply(Status::Success, None).await;
+    let session = std::sync::Arc::clone(&ctx.session);
+    tokio::spawn(async move {
+        let sess = session.lock().await;
+        let _ = sess.close().await;
+    });
 }
 
 pub async fn system_log(

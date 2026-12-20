@@ -29,6 +29,16 @@
 }
 -keepnames class * implements java.io.Serializable
 
+# ML Kit & Mobile Scanner (fix R8 stripping ComponentRegistrar constructors)
+-keep class com.google.mlkit.** { *; }
+-keep class * implements com.google.firebase.components.ComponentRegistrar {
+    public <init>();
+    *;
+}
+-keep class com.google.android.libraries.barhopper.** { *; }
+-keep class com.google.photos.** { *; }
+-keep class dev.steenbakker.mobile_scanner.** { *; }
+
 # Ignore missing Google Play core libraries
 -dontwarn com.google.android.play.core.**
 -dontwarn io.flutter.embedding.engine.deferredcomponents.**

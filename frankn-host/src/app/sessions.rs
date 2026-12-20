@@ -156,25 +156,31 @@ impl SessionManager {
         sdp_m_line_index: Option<u16>,
         session_id: String,
     ) {
-        let map = self.peer_map.lock().await;
-        if let Some(rtc_conn) = map.get(&from) {
-            let sess = rtc_conn.lock().await;
-            let active_sid = sess.session_id.clone();
-            if active_sid != session_id {
+        let session = {
+            let map = self.peer_map.lock().await;
+            map.get(&from).cloned()
+        };
+        let Some(rtc_session) = session else {
+            return;
+        };
+        let conn_arc = {
+            let sess = rtc_session.lock().await;
+            if sess.session_id != session_id {
                 crate::log!(
                     "ICE_GATHER: Discarding stale remote candidate due to mismatched session ID ({:?} vs {:?})",
                     session_id,
-                    active_sid
+                    sess.session_id
                 );
                 return;
             }
-            let conn = sess.conn.lock().await;
-            if let Err(e) = conn
-                .add_remote_candidate(candidate, sdp_mid, sdp_m_line_index)
-                .await
-            {
-                crate::elog!("Failed to add remote candidate: {}", e);
-            }
+            Arc::clone(&sess.conn)
+        };
+        let conn = conn_arc.lock().await;
+        if let Err(e) = conn
+            .add_remote_candidate(candidate, sdp_mid, sdp_m_line_index)
+            .await
+        {
+            crate::elog!("Failed to add remote candidate: {}", e);
         }
     }
 
@@ -552,58 +558,67 @@ impl SessionManager {
             }
         }
 
-        // Cleanup active capability sessions associated with the disconnected peer
-        {
+        // Cleanup active capability sessions associated with the disconnected peer.
+        // Snapshot each lock independently to avoid AB-BA lock inversion with
+        // reconnect cleanup (node_registry -> capability_sessions).
+        let sessions_to_close = {
             let mut cs = self.capability_sessions.lock().await;
-            let peer_map_lock = self.peer_map.lock().await;
-            let node_registry_lock = self.node_registry.lock().await;
-
-            // Collect sessions to clean up
-            let mut sessions_to_close = Vec::new();
-            for sess in cs.list() {
-                if sess.node_id == client_id || sess.client_id == client_id {
-                    sessions_to_close.push(sess);
-                }
-            }
-
-            for mut sess in sessions_to_close {
+            let matching: Vec<_> = cs
+                .list()
+                .into_iter()
+                .filter(|sess| sess.node_id == client_id || sess.client_id == client_id)
+                .collect();
+            for mut sess in matching.clone() {
                 crate::log!(
                     "CORE: Closing capability session '{}' due to peer disconnect.",
                     sess.session_id
                 );
                 sess.status = crate::capabilities::node::registry::CapabilitySessionStatus::Closed;
-                cs.register(sess.clone()); // Update status in registry
+                cs.register(sess);
+            }
+            matching
+        };
 
-                if sess.node_id == client_id {
-                    // Node disconnected, notify the Client
-                    if let Some(client_session) = peer_map_lock.get(&sess.client_id) {
-                        let response = crate::transport::protocol::messages::HostMessage::CapabilityActivationStatus {
-                            capability_id: sess.capability_id.clone(),
-                            session_id: sess.session_id.clone(),
-                            status: crate::capabilities::node::registry::CapabilitySessionStatus::Closed,
-                            error: Some("Provider node disconnected".to_string()),
-                            timestamp: crate::utils::get_timestamp(),
-                        };
-                        if let Ok(json) = serde_json::to_string(&response) {
-                            let s = client_session.lock().await;
-                            let conn = s.conn.lock().await;
-                            let _ = conn.send_message("frankn_cmd", &Bytes::from(json)).await;
-                        }
+        for sess in sessions_to_close {
+            if sess.node_id == client_id {
+                // Node disconnected, notify the Client
+                let client_session = {
+                    let peer_map_lock = self.peer_map.lock().await;
+                    peer_map_lock.get(&sess.client_id).cloned()
+                };
+                if let Some(client_session) = client_session {
+                    let response = crate::transport::protocol::messages::HostMessage::CapabilityActivationStatus {
+                        capability_id: sess.capability_id.clone(),
+                        session_id: sess.session_id.clone(),
+                        status: crate::capabilities::node::registry::CapabilitySessionStatus::Closed,
+                        error: Some("Provider node disconnected".to_string()),
+                        timestamp: crate::utils::get_timestamp(),
+                    };
+                    if let Ok(json) = serde_json::to_string(&response) {
+                        let s = client_session.lock().await;
+                        let conn = s.conn.lock().await;
+                        let _ = conn.send_message("frankn_cmd", &Bytes::from(json)).await;
                     }
-                } else if sess.client_id == client_id {
-                    // Client disconnected, notify the Node
-                    if let Some(node_entry) = node_registry_lock.get(&sess.node_id) {
-                        let response = crate::transport::protocol::messages::HostMessage::NodeDeactivateCapability {
-                            capability_id: sess.capability_id.clone(),
-                            session_id: sess.session_id.clone(),
-                            timestamp: crate::utils::get_timestamp(),
-                        };
-                        if let Ok(json) = serde_json::to_string(&response) {
-                            let conn = node_entry.rtc_conn.lock().await;
-                            let _ = conn
-                                .send_message("frankn_node_control", &Bytes::from(json))
-                                .await;
-                        }
+                }
+            } else if sess.client_id == client_id {
+                // Client disconnected, notify the Node
+                let node_conn = {
+                    let node_registry_lock = self.node_registry.lock().await;
+                    node_registry_lock
+                        .get(&sess.node_id)
+                        .map(|entry| Arc::clone(&entry.rtc_conn))
+                };
+                if let Some(rtc_conn) = node_conn {
+                    let response = crate::transport::protocol::messages::HostMessage::NodeDeactivateCapability {
+                        capability_id: sess.capability_id.clone(),
+                        session_id: sess.session_id.clone(),
+                        timestamp: crate::utils::get_timestamp(),
+                    };
+                    if let Ok(json) = serde_json::to_string(&response) {
+                        let conn = rtc_conn.lock().await;
+                        let _ = conn
+                            .send_message("frankn_node_control", &Bytes::from(json))
+                            .await;
                     }
                 }
             }

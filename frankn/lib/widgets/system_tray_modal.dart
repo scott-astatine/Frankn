@@ -236,7 +236,6 @@ class _SystemTrayModalState extends State<SystemTrayModal> {
                         color: Colors.transparent,
                         child: InkWell(
                           onTap: () {
-                            widget.client.sendDcMsg(const DcMsgDisconnect());
                             widget.onDisconnect();
                             Navigator.pop(context);
                           },

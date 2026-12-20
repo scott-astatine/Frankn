@@ -42,7 +42,7 @@ impl LlmManager {
             chats_loaded: false,
             approval_registry: HashMap::new(),
             dohee_child: None,
-            use_in_process_engine: true,
+            use_in_process_engine: cfg!(feature = "dohee"),
         }
     }
     pub async fn handle_list_models(ctx: &CommandContext) {

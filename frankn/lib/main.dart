@@ -12,7 +12,6 @@ import 'package:frankn/services/rtc_thin_client.dart';
 import 'package:frankn/services/settings_service.dart';
 import 'package:frankn/services/file_viewer_service.dart';
 import 'package:frankn/services/sharing_service.dart';
-import 'package:frankn/utils/dc_msg_util.dart';
 import 'package:frankn/utils/utils.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -29,7 +28,10 @@ void main() async {
     globalTempDir = await getTemporaryDirectory();
     await SettingsService().initialize();
     appLocale.value = Locale(SettingsService().localeCode);
-    await NotificationService().initialize();
+    await NotificationService().initialize(
+      requestPermissions: true,
+      registerActionPort: true,
+    );
     await initAudioService();
   } catch (e) {
     print("UI Isolate: Service initialization error: $e");
@@ -46,7 +48,6 @@ void main() async {
   FlutterForegroundTask.addTaskDataCallback((data) {
     if (data is String) {
       if (data == 'disconnect_intent') {
-        RtcThinClient().sendDcMsg(const DcMsgDisconnect());
         RtcThinClient().disconnectFromHost();
       } else {
         RtcThinClient().handleBackgroundEvent(data);
@@ -95,7 +96,7 @@ Future<void> initForegroundService() async {
   );
 
   await FlutterForegroundTask.startService(
-    notificationTitle: '도회 (Frankn)',
+    notificationTitle: 'Frankn Active',
     notificationText: 'Initializing Neural Link...',
     notificationIcon: const NotificationIcon(
       metaDataName: 'com.pravera.flutter_foreground_task.NOTIFICATION_ICON',

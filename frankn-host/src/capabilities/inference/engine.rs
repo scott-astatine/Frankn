@@ -21,21 +21,29 @@ impl LlmManager {
             .unwrap_or_else(|| "gemma2:9b".to_string());
 
         if self.use_in_process_engine {
-            crate::log!(
-                "Spawning isolated Dohee worker subprocess for {}",
-                model_path
-            );
-            let exe_path = std::env::current_exe().map_err(|e| e.to_string())?;
-            let child = tokio::process::Command::new(exe_path)
-                .args(&["dohee-worker", "--model", model_path])
-                .stdin(std::process::Stdio::piped())
-                .stdout(std::process::Stdio::piped())
-                .spawn()
-                .map_err(|e| format!("Failed to spawn dohee-worker: {}", e))?;
+            #[cfg(feature = "dohee")]
+            {
+                crate::log!(
+                    "Spawning isolated Dohee worker subprocess for {}",
+                    model_path
+                );
+                let exe_path = std::env::current_exe().map_err(|e| e.to_string())?;
+                let child = tokio::process::Command::new(exe_path)
+                    .args(&["dohee-worker", "--model", model_path])
+                    .stdin(std::process::Stdio::piped())
+                    .stdout(std::process::Stdio::piped())
+                    .spawn()
+                    .map_err(|e| format!("Failed to spawn dohee-worker: {}", e))?;
 
-            self.dohee_child = Some(child);
-            self.active_model = Some(name);
-            Ok(())
+                self.dohee_child = Some(child);
+                self.active_model = Some(name);
+                Ok(())
+            }
+
+            #[cfg(not(feature = "dohee"))]
+            {
+                Err("Dohee support was not included in this Host build".to_string())
+            }
         } else {
             // Ollama compatibility mode
             crate::log!("Starting Ollama server for {}", model_path);
@@ -58,6 +66,7 @@ impl LlmManager {
     }
 }
 
+#[cfg(feature = "dohee")]
 pub async fn run_dohee_worker(model_path: &str) {
     let mut engine_cfg = dohee_engine::EngineConfig::default();
     engine_cfg.gpu_layers = 99; // Try full GPU offload first

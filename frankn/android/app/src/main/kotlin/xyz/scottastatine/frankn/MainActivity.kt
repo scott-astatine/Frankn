@@ -1,4 +1,4 @@
-package com.astatine.frankn.frankn
+package xyz.scottastatine.frankn
 
 import android.content.Intent
 import android.net.Uri
